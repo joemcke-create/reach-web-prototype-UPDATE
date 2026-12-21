@@ -1,0 +1,3785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HALO: REACH — Winter Contingency</title>
+  <meta name="claude:search" content="Jogo de tiro em primeira pessoa em um vale nevado e aberto: enfrente Grunts, Jackals e Elites que chegam em naves Phantom, em três setores, e reative o Relay de Visegrad. Controles por toque, HUD estilo Reach com radar, Energy Sword como arma, Grunts suicidas, pinheiros, rochas, neve e névoa. Inspirado na missão Winter Contingency de Halo: Reach." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0d12;
+      font-family: 'Rajdhani', sans-serif;
+      color: #e6f2ff;
+    }
+
+    /* ==================== MENU INICIAL (FIEL À REFERÊNCIA) ==================== */
+    #main-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      overflow: hidden;
+      background: linear-gradient(180deg, #181d23 0%, #2d353e 32%, #4a545e 58%, #1a1e23 100%);
+      transition: opacity 0.55s ease;
+    }
+
+    .reach-planet {
+      position: absolute;
+      top: -11%;
+      left: 26%;
+      width: min(56vw, 540px);
+      height: min(56vw, 540px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 35%, rgba(220, 238, 242, 0.36) 0%, rgba(135, 162, 170, 0.16) 44%, rgba(25, 32, 38, 0.04) 72%, transparent 100%);
+      box-shadow: inset 18px 10px 45px rgba(230, 248, 255, 0.38);
+      filter: blur(1px);
+      pointer-events: none;
+    }
+
+    .reach-rings {
+      position: absolute;
+      top: 4%;
+      left: 17%;
+      width: min(74vw, 740px);
+      height: min(33vw, 310px);
+      border-radius: 50%;
+      border: 13px solid rgba(195, 220, 224, 0.17);
+      box-shadow:
+        0 0 0 6px rgba(145, 175, 180, 0.10),
+        inset 0 0 0 8px rgba(220, 240, 242, 0.14);
+      transform: rotate(-24deg);
+      filter: blur(1.4px);
+      pointer-events: none;
+    }
+
+    .menu-clouds {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 72% 22%, rgba(20, 24, 29, 0.86) 0%, transparent 55%),
+        radial-gradient(ellipse at 25% 18%, rgba(30, 35, 42, 0.72) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 60%, rgba(215, 226, 234, 0.45) 0%, rgba(130, 142, 152, 0.2) 40%, transparent 72%),
+        radial-gradient(ellipse at 82% 72%, rgba(195, 205, 212, 0.55) 0%, transparent 50%);
+      animation: cloudDrift 28s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes cloudDrift {
+      0% { transform: scale(1) translateX(0px); }
+      100% { transform: scale(1.04) translateX(-18px); }
+    }
+
+    .menu-mountains {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 24%;
+      height: 36%;
+      background: linear-gradient(180deg, rgba(64, 72, 80, 0.82) 0%, rgba(132, 142, 150, 0.56) 65%, rgba(205, 214, 220, 0.78) 100%);
+      clip-path: polygon(
+        0% 100%, 0% 45%, 8% 36%, 16% 48%, 24% 28%, 33% 44%, 42% 24%,
+        50% 38%, 58% 22%, 66% 40%, 75% 30%, 84% 46%, 93% 34%, 100% 42%, 100% 100%
+      );
+      pointer-events: none;
+    }
+
+    .menu-cliff-left {
+      position: absolute;
+      left: -2%;
+      bottom: 0;
+      width: 56%;
+      height: 46%;
+      background: linear-gradient(135deg, #2b2926 0%, #191817 55%, #0e0e0f 100%);
+      clip-path: polygon(0% 18%, 22% 24%, 42% 46%, 68% 64%, 92% 84%, 100% 100%, 0% 100%);
+      box-shadow: inset 0 8px 24px rgba(155, 165, 175, 0.16);
+      pointer-events: none;
+    }
+
+    .menu-rock-right {
+      position: absolute;
+      right: -3%;
+      bottom: 0;
+      width: 34%;
+      height: 76%;
+      background: linear-gradient(225deg, #3c4045 0%, #232629 45%, #111315 100%);
+      clip-path: polygon(52% 0%, 78% 12%, 100% 34%, 100% 100%, 12% 100%, 24% 72%, 34% 38%);
+      pointer-events: none;
+    }
+
+    .menu-branch-top {
+      position: absolute;
+      top: -2%;
+      left: -2%;
+      width: 42%;
+      height: 44%;
+      background: radial-gradient(circle at 10% 10%, #0b0c0d 0%, rgba(15, 17, 19, 0.92) 38%, transparent 72%);
+      clip-path: polygon(0% 0%, 100% 0%, 74% 16%, 55% 14%, 42% 32%, 28% 28%, 18% 58%, 8% 82%, 0% 100%);
+      pointer-events: none;
+    }
+
+    /* Título REACH bem proporcionado */
+    .reach-title-wrap {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(16px, 3.2vw, 36px);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .reach-letter {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 500;
+      font-size: clamp(2.8rem, 7.5vw, 5.7rem);
+      color: rgba(238, 246, 252, 0.84);
+      text-shadow: 0 2px 18px rgba(255, 255, 255, 0.30);
+    }
+
+    .bungie-menu-box {
+      position: absolute;
+      left: clamp(24px, 6.5vw, 84px);
+      bottom: clamp(24px, 7vh, 64px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bungie-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 26px 6px 10px;
+      font-size: clamp(1rem, 2.2vw, 1.32rem);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(220, 232, 242, 0.75);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .bungie-item.selected {
+      color: #ffffff;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 85%, transparent 100%);
+      border-left: 3px solid #ffffff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+    }
+
+    .bungie-item:hover {
+      color: #ffffff;
+      background: linear-gradient(90deg, rgba(120, 200, 255, 0.22) 0%, transparent 95%);
+    }
+
+    .bungie-footer-hint {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: rgba(215, 226, 236, 0.82);
+      letter-spacing: 0.04em;
+    }
+
+    .bungie-watermark {
+      position: absolute;
+      right: clamp(24px, 5.5vw, 72px);
+      bottom: clamp(20px, 5.5vh, 52px);
+      text-align: right;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* ==================== GAME CANVAS & VISOR HUD ==================== */
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .visor-frame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 52px rgba(0, 145, 255, 0.14);
+      border: 1px solid rgba(110, 205, 255, 0.18);
+      z-index: 12;
+    }
+
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, transparent 48%, rgba(255, 35, 35, 0.55) 100%);
+      transition: opacity 0.18s ease;
+      z-index: 13;
+    }
+
+    #shield-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, transparent 52%, rgba(56, 189, 248, 0.45) 100%);
+      transition: opacity 0.2s ease;
+      z-index: 13;
+    }
+
+    /* Topo Central: Escudo de Energia + Vida + Setor/Checkpoint */
+    .hud-top-center {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(320px, 44vw);
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .shield-bar-outer {
+      width: 100%;
+      height: 13px;
+      background: rgba(8, 22, 38, 0.78);
+      border: 1px solid rgba(96, 195, 255, 0.72);
+      clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
+      padding: 2px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .shield-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #bae6fd 100%);
+      box-shadow: 0 0 10px #38bdf8;
+      transition: width 0.08s linear, background 0.2s ease;
+    }
+
+    .shield-bar-fill.depleted {
+      background: linear-gradient(90deg, #991b1b, #ef4444);
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    .health-segments {
+      width: 78%;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 3px;
+    }
+
+    .health-seg {
+      height: 6px;
+      background: #7dd3fc;
+      border: 1px solid rgba(186, 230, 253, 0.65);
+      border-radius: 1px;
+      box-shadow: 0 0 5px rgba(56, 189, 248, 0.4);
+      transition: background 0.15s ease;
+    }
+
+    .health-seg.empty {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(100, 116, 139, 0.35);
+      box-shadow: none;
+    }
+
+    .health-seg.critical {
+      background: #ef4444;
+      border-color: #fca5a5;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    /* HUD estilo Halo: Reach — placa trapezoidal com células de escudo e barra fina de vida */
+    .reach-bar{position:relative;width:100%;padding:6px 16px 7px;background:linear-gradient(180deg,rgba(10,40,66,.82),rgba(5,20,36,.82));border-top:2px solid #7dd3fc;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);box-shadow:0 0 14px rgba(56,189,248,.35)}
+    .reach-cells{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:9px}
+    .rc{background:linear-gradient(180deg,#bae6fd,#38bdf8);border-radius:1px;box-shadow:0 0 5px #7dd3fc;transition:opacity .12s}
+    .rc.low{background:#ef4444;box-shadow:0 0 6px #f87171;animation:rcpulse .5s infinite alternate}
+    @keyframes rcpulse{to{opacity:.45}}
+    .rc.off{opacity:.13!important;box-shadow:none;animation:none}
+    .reach-health{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:5px 9% 0;height:4px}
+    .rh{background:#e0f2fe;box-shadow:0 0 4px #7dd3fc}
+    .rh.off{background:#0c2236;box-shadow:none}.rh.crit{background:#ef4444;box-shadow:0 0 5px #ef4444}
+    .cd{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(2,6,23,.8) var(--p,0deg),transparent 0)}
+    #btn-armorlock { right: 216px; bottom: 12px; width: 52px; height: 52px; }
+    #btn-dropshield { right: 276px; bottom: 12px; width: 52px; height: 52px; }
+    /* Canto Superior Esquerdo: M9 FRAG afastado da borda para nunca cortar */
+    .hud-top-left {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(24px, calc(env(safe-area-inset-left) + 20px));
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 148px;
+      max-width: 195px;
+    }
+
+    .hud-panel {
+      background: rgba(8, 20, 34, 0.8);
+      border: 1px solid rgba(96, 195, 255, 0.5);
+      backdrop-filter: blur(4px);
+      border-radius: 6px;
+      padding: 6px 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Canto Superior Direito: Armas (Assault Rifle, Magnum, Plasma Rifle) */
+    .hud-top-right {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .weapon-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(8, 20, 34, 0.8);
+      border: 1px solid rgba(96, 195, 255, 0.58);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .weapon-card.plasma-theme {
+      border-color: rgba(192, 132, 252, 0.82);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+    }
+
+    .weapon-card:active {
+      transform: scale(0.96);
+    }
+
+    .weapon-card.secondary {
+      opacity: 0.86;
+      padding: 4px 8px;
+      border-color: rgba(96, 195, 255, 0.34);
+    }
+
+    .ammo-pips {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 2px;
+      margin-top: 3px;
+    }
+
+    .ammo-pip {
+      width: 3px;
+      height: 7px;
+      background: #7dd3fc;
+      border-radius: 1px;
+    }
+
+    .ammo-pip.plasma {
+      background: #c084fc;
+    }
+
+    .ammo-pip.spent {
+      background: rgba(125, 211, 252, 0.16);
+    }
+
+    /* Mira central + Hitmarker */
+    #reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 48px;
+      height: 48px;
+      pointer-events: none;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reticle-ring {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(rgba(125,211,252,.95), rgba(125,211,252,.95)) center top / 2px 8px no-repeat,
+                  linear-gradient(rgba(125,211,252,.95), rgba(125,211,252,.95)) center bottom / 2px 8px no-repeat,
+                  linear-gradient(rgba(125,211,252,.95), rgba(125,211,252,.95)) left center / 8px 2px no-repeat,
+                  linear-gradient(rgba(125,211,252,.95), rgba(125,211,252,.95)) right center / 8px 2px no-repeat;
+      filter: drop-shadow(0 0 3px rgba(56,189,248,.8));
+      transition: filter 0.1s ease, transform 0.08s ease;
+    }
+
+    .reticle-ring.enemy-target {
+      filter: drop-shadow(0 0 4px rgba(239,68,68,.95));
+    }
+
+    .reticle-dot {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #e0f2fe;
+    }
+
+    #hitmarker {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.08s ease, transform 0.08s ease;
+    }
+
+    #hitmarker.active {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    /* Radar / Sensor de movimento */
+    .motion-tracker {
+      position: fixed;
+      left: max(22px, calc(env(safe-area-inset-left) + 18px));
+      bottom: 164px;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(14, 42, 68, 0.82) 0%, rgba(6, 18, 32, 0.94) 100%);
+      border: 1.5px solid rgba(96, 195, 255, 0.68);
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.28);
+      z-index: 20;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Controles Virtuais Touch */
+    #joystick-zone {
+      position: fixed;
+      left: max(22px, calc(env(safe-area-inset-left) + 18px));
+      bottom: 20px;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(15, 35, 58, 0.36);
+      border: 2px solid rgba(125, 211, 252, 0.42);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(186, 230, 253, 0.88), rgba(14, 116, 144, 0.78));
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
+    #look-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 56%;
+      height: 100%;
+      z-index: 15;
+    }
+
+    /* Botões de Ação no canto inferior direito */
+    .action-buttons {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 30;
+      width: 250px;
+      height: 205px;
+      pointer-events: none;
+    }
+
+    .v-btn {
+      position: absolute;
+      pointer-events: auto;
+      border-radius: 50%;
+      background: rgba(10, 28, 48, 0.75);
+      border: 2px solid rgba(125, 211, 252, 0.64);
+      color: #e0f2fe;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), inset 0 0 10px rgba(56, 189, 248, 0.22);
+      transition: transform 0.06s ease, background 0.1s ease, border-color 0.15s ease;
+    }
+
+    .v-btn:active, .v-btn.pressed {
+      transform: scale(0.91);
+      background: rgba(2, 132, 199, 0.82);
+      border-color: #ffffff;
+    }
+
+    #btn-ads {
+      right: 132px;
+      bottom: 138px;
+      width: 54px;
+      height: 54px;
+      border-color: rgba(125, 211, 252, 0.9);
+      font-size: 10px;
+    }
+
+    #btn-ads.aiming {
+      background: rgba(2, 132, 199, 0.9);
+      border-color: #e0f2fe;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.72);
+    }
+
+    #btn-fire {
+      right: 6px;
+      bottom: 10px;
+      width: 78px;
+      height: 78px;
+      background: rgba(185, 28, 28, 0.66);
+      border-color: rgba(252, 165, 165, 0.88);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.48);
+    }
+
+    #btn-fire:active, #btn-fire.pressed {
+      background: rgba(239, 68, 68, 0.88);
+    }
+
+    #btn-melee {
+      right: 94px;
+      bottom: 8px;
+      width: 54px;
+      height: 54px;
+    }
+
+    #btn-reload {
+      right: 10px;
+      bottom: 98px;
+      width: 52px;
+      height: 52px;
+    }
+
+    #btn-grenade {
+      right: 72px;
+      bottom: 76px;
+      width: 52px;
+      height: 52px;
+    }
+
+    #btn-swap {
+      right: 156px;
+      bottom: 14px;
+      width: 52px;
+      height: 52px;
+      border-color: rgba(56, 189, 248, 0.84);
+    }
+
+    #btn-interact {
+      right: 194px;
+      bottom: 78px;
+      width: 56px;
+      height: 56px;
+      border-color: rgba(250, 204, 21, 0.82);
+      color: #fef08a;
+    }
+
+    #btn-interact.pickup-ready {
+      border-color: #c084fc;
+      background: rgba(88, 28, 135, 0.88);
+      color: #f3e8ff;
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.78);
+      transform: scale(1.06);
+    }
+
+    /* Rótulos 3D projetados (Nomes em azul do Noble Team) */
+    #nametags-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      overflow: hidden;
+    }
+
+    .noble-tag {
+      position: absolute;
+      transform-origin: bottom center;
+      color: #4cc9ff;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 4px #000, 0 0 8px rgba(76, 201, 255, 0.85);
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform, opacity;
+      transition: transform 90ms linear, opacity 120ms ease;
+      max-width: 92px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(3, 15, 28, 0.58);
+      outline: 1px solid rgba(76, 201, 255, 0.24);
+    }
+
+    .noble-tag-arrow {
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #4cc9ff;
+      margin-top: 1px;
+    }
+
+    /* Banner de Objetivo da Missão */
+    #objective-banner {
+      position: fixed;
+      top: 45px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(8, 22, 38, 0.86);
+      border-left: 3px solid #38bdf8;
+      border-right: 3px solid #38bdf8;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #bae6fd;
+      z-index: 22;
+      pointer-events: none;
+      text-align: center;
+      max-width: min(420px, 48vw);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Banner de confirmação de coleta de arma / alerta tático */
+    #weapon-toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(59, 7, 100, 0.9);
+      border: 1px solid #c084fc;
+      color: #f3e8ff;
+      padding: 4px 14px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      z-index: 24;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.5);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== MENU INICIAL (REFERÊNCIA HALO: REACH) ==================== -->
+  <div id="main-menu">
+    <div class="reach-planet"></div>
+    <div class="reach-rings"></div>
+    <div class="menu-clouds"></div>
+    <div class="menu-mountains"></div>
+    <div class="menu-cliff-left"></div>
+    <div class="menu-rock-right"></div>
+    <div class="menu-branch-top"></div>
+
+    <!-- Título R E A C H proporcionado -->
+    <div class="reach-title-wrap">
+      <span class="reach-letter">R</span>
+      <span class="reach-letter">E</span>
+      <span class="reach-letter">A</span>
+      <span class="reach-letter">C</span>
+      <span class="reach-letter">H</span>
+    </div>
+
+    <!-- Menu Bungie no canto inferior esquerdo -->
+    <div class="bungie-menu-box">
+      <button id="btn-start-campaign" class="bungie-item selected" onclick="startCampaign()">
+        START SOLO CAMPAIGN
+      </button>
+      <button class="bungie-item" onclick="showMenuToast('WINTER CONTINGENCY — NOBLE TEAM PRONTO')">
+        MAIN MENU
+      </button>
+      <div class="bungie-footer-hint">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-300/80 text-[10px]">▶</span>
+        <span>Menu</span>
+      </div>
+      <div id="menu-feedback" class="text-xs text-sky-300/90 tracking-widest uppercase h-4 mt-1"></div>
+    </div>
+
+    <!-- Marca 1.1 BUNGIE no canto inferior direito -->
+    <div class="bungie-watermark">
+      <div class="text-xs tracking-widest text-slate-300/75 font-semibold">1.1</div>
+      <div class="text-lg sm:text-xl tracking-[0.26em] text-slate-200/80 font-semibold">BUNGIE</div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA DO JOGO (3D FPS) ==================== -->
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div class="visor-frame"></div>
+    <div id="damage-vignette"></div>
+    <div id="shield-flash"></div><button id="audio-toggle" onclick="audioMuted=!audioMuted;this.textContent=audioMuted?'ÁUDIO: OFF':'ÁUDIO: ON';" style="position:fixed;top:12px;right:12px;z-index:80;background:#0f2238cc;color:#dbeafe;border:1px solid #60a5fa;padding:6px 9px;border-radius:8px;font-size:10px">ÁUDIO: ON</button>
+
+    <!-- Nomes em azul do Noble Team -->
+    <button onclick="goLite()" style="position:fixed;top:44px;right:12px;z-index:80;font:600 10px Rajdhani,sans-serif;letter-spacing:.1em;color:#e0f2fe;background:rgba(10,28,48,.7);border:1px solid rgba(125,211,252,.5);padding:4px 8px;border-radius:4px">GFX LEVE</button>
+    <div id="nametags-layer"></div>
+
+    <!-- HUD TOPO CENTRAL: Escudo de Energia & Vida -->
+    <div class="hud-top-center">
+      <div class="reach-bar"><div id="shield-cells" class="reach-cells"></div><div id="health-bar" class="reach-health"></div></div>
+    </div>
+
+    <!-- Banner de Objetivo e Toast de Arma -->
+    <div id="objective-banner">SETOR 1: VALE DA TEMPESTADE • AVANCE COM O NOBLE TEAM</div>
+    <div id="weapon-toast">RIFLE DE PLASMA EQUIPADO — USE [ARMA] PARA ALTERNAR</div>
+
+    <!-- HUD CANTO SUPERIOR ESQUERDO: Granadas M9 FRAG & Inimigos Restantes -->
+    <div class="hud-top-left">
+      <div class="hud-panel flex items-center gap-2.5">
+        <svg class="w-6 h-6 text-sky-300 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M9 2h6v2h-2v1.1c2.8.5 5 2.9 5 5.9v4c0 3.3-2.7 6-6 6s-6-2.7-6-6v-4c0-3 2.2-5.4 5-5.9V4H9V2zm3 6a3 3 0 00-3 3v4a3 3 0 006 0v-4a3 3 0 00-3-3z"/>
+        </svg>
+        <div class="whitespace-nowrap">
+          <div id="grenade-label" class="text-[11px] font-bold uppercase tracking-wider text-sky-300 leading-tight">M9 FRAG x4</div>
+          <div class="text-[10px] text-slate-300/80 leading-none">GRANADA UNSC</div>
+        </div>
+      </div>
+
+      <div class="hud-panel flex items-center justify-between gap-2">
+        <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">HOSTIS</span>
+        <span id="enemy-counter" class="text-sm font-bold text-white" style="font-family: 'Orbitron', sans-serif;">04</span>
+      </div>
+    </div>
+
+    <!-- HUD CANTO SUPERIOR DIREITO: Armas (Assault Rifle, Magnum, Plasma Rifle) -->
+    <div class="hud-top-right">
+      <div id="weapon-primary-card" class="weapon-card" onclick="switchWeapon()">
+        <div class="text-right">
+          <div class="flex items-baseline justify-end gap-1.5">
+            <span id="ammo-mag" class="text-2xl font-bold text-sky-300 leading-none" style="font-family: 'Orbitron', sans-serif;">32</span>
+            <span id="ammo-reserve" class="text-xs text-slate-300 font-semibold">/ 256</span>
+          </div>
+          <div id="weapon-name" class="text-[10px] tracking-widest text-sky-200/85 uppercase">MA37 ASSAULT RIFLE</div>
+          <div id="ammo-pips" class="ammo-pips"></div>
+        </div>
+        <div id="primary-weapon-icon" class="w-14 h-8 flex items-center justify-center text-sky-300"></div>
+      </div>
+
+      <div id="weapon-secondary-card" class="weapon-card secondary" onclick="switchWeapon()">
+        <span id="secondary-weapon-name" class="text-[10px] tracking-wider text-sky-200 uppercase">M6G MAGNUM</span>
+        <div id="secondary-weapon-icon" class="w-8 h-5 flex items-center justify-center text-sky-300"></div>
+      </div>
+    </div>
+
+    <!-- Mira Dinâmica + Hitmarker -->
+    <div id="reticle">
+      <div id="reticle-ring" class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+      <svg id="hitmarker" viewBox="0 0 28 28" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round">
+        <line x1="4" y1="4" x2="10" y2="10" />
+        <line x1="24" y1="4" x2="18" y2="10" />
+        <line x1="4" y1="24" x2="10" y2="18" />
+        <line x1="24" y1="24" x2="18" y2="18" />
+      </svg>
+    </div>
+
+    <!-- Radar / Sensor de Movimento -->
+    <canvas id="radar-canvas" class="motion-tracker" width="82" height="82"></canvas>
+
+    <!-- Área de toque para rotacionar a câmera -->
+    <div id="look-zone"></div>
+
+    <!-- Joystick Virtual Esquerdo -->
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Botões Virtuais Direitos -->
+    <div class="action-buttons">
+      <button id="btn-ads" class="v-btn" aria-label="Mirar" aria-pressed="false">
+        <span style="font-size:18px;line-height:1">◎</span>
+        <span class="text-[9px]">MIRAR</span>
+      </button>
+
+      <button id="btn-fire" class="v-btn" aria-label="Atirar">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm1 14.93V19h-2v-2.07A8 8 0 014.07 13H2v-2h2.07A8 8 0 0111 4.07V2h2v2.07A8 8 0 0119.93 11H22v2h-2.07A8 8 0 0113 16.93zM12 9a3 3 0 103 3 3 3 0 00-3-3z"/>
+        </svg>
+        <span class="text-[10px]">ATIRAR</span>
+      </button>
+
+      <button id="btn-melee" class="v-btn" aria-label="Soco">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18 7h-2V5a2 2 0 00-2-2h-1a2 2 0 00-2 2v1H9a2 2 0 00-2 2v5l-2.3-1.5a1.5 1.5 0 00-2 2.2L7 19a4 4 0 003.4 2H16a4 4 0 004-4V9a2 2 0 00-2-2z"/>
+        </svg>
+        <span class="text-[9px]">SOCO</span>
+      </button>
+
+      <button id="btn-reload" class="v-btn" aria-label="Recarregar">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.65 6.35A7.95 7.95 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L14 10h6V4l-2.35 2.35z"/>
+        </svg>
+        <span class="text-[9px]">RECAR.</span>
+      </button>
+
+      <button id="btn-grenade" class="v-btn" aria-label="Granada">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M9 2h6v2h-2v1.1c2.8.5 5 2.9 5 5.9v4c0 3.3-2.7 6-6 6s-6-2.7-6-6v-4c0-3 2.2-5.4 5-5.9V4H9V2z"/>
+        </svg>
+        <span class="text-[9px]">GRANADA</span>
+      </button>
+
+      <button id="btn-armorlock" class="v-btn" aria-label="Armor Lock">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5l8-3zm0 4.2L7 8v3c0 3.2 2 6 5 7.5 3-1.5 5-4.3 5-7.5V8l-5-1.8z"/></svg>
+        <span class="text-[9px]">LOCK</span>
+      </button>
+
+      <button id="btn-dropshield" class="v-btn" aria-label="Drop Shield">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7 3 3 7 3 12h18c0-5-4-9-9-9zm-9 11h18v2H3z"/></svg>
+        <span class="text-[9px]">DOME</span>
+      </button>
+
+      <button id="btn-swap" class="v-btn" aria-label="Trocar Arma">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/>
+        </svg>
+        <span class="text-[9px]">ARMA</span>
+      </button>
+
+      <button id="btn-interact" class="v-btn" aria-label="Usar">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a7 7 0 00-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 001 1h6a1 1 0 001-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 00-7-7zm-2 18h4v2h-4v-2z"/>
+        </svg>
+        <span id="interact-label" class="text-[8px] leading-tight text-center px-0.5">USAR</span>
+      </button>
+    </div>
+
+    <!-- Modal de Fim de Missão / Game Over -->
+    <div id="end-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="bg-slate-900/95 border border-sky-400/60 rounded-lg max-w-md w-full p-6 text-center shadow-2xl">
+        <div id="end-subtitle" class="text-xs tracking-[0.25em] text-sky-400 uppercase mb-1">UNSC WINTER CONTINGENCY</div>
+        <h2 id="end-title" class="text-3xl font-bold text-white tracking-wider mb-3">MISSÃO CONCLUÍDA</h2>
+        <p id="end-desc" class="text-slate-300 text-sm mb-6">
+          O Noble Team eliminou a vanguarda Covenant e reativou o Relay de comunicações em Visegrad.
+        </p>
+        <div class="flex gap-3 justify-center">
+          <button onclick="restartMission()" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold tracking-wider rounded uppercase text-sm">
+            Jogar Novamente
+          </button>
+          <button onclick="returnToMenu()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold tracking-wider rounded uppercase text-sm">
+            Menu Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API) ====================
+    let audioCtx = null;
+    let audioMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (navigator.vibrate && !audioMuted && (type==='hitmarker' || type==='explosion')) navigator.vibrate(type==='explosion'?28:10);
+      if (!audioCtx || audioMuted) return;
+      const now = audioCtx.currentTime;
+
+      if (type === 'ar_shot') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.085);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'magnum_shot') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+        gain.gain.setValueAtTime(0.34, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else if (type === 'plasma_shot') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'explosion') {
+        const bufferSize = audioCtx.sampleRate * 0.45;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.14));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(60, now + 0.45);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } else if (type === 'reload') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.setValueAtTime(540, now + 0.12);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'melee') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else if (type === 'shield_recharge') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.35);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (type === 'sword_hum') {
+        const osc=audioCtx.createOscillator(), gain=audioCtx.createGain(); osc.type='sawtooth'; osc.frequency.setValueAtTime(115,now); osc.frequency.linearRampToValueAtTime(148,now+0.18); gain.gain.setValueAtTime(0.035,now); gain.gain.exponentialRampToValueAtTime(0.001,now+0.32); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now+0.33);
+      } else if (type === 'hitmarker') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1150, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+    }
+
+    // ==================== ESTADO GLOBAL DO JOGO ====================
+    let gameActive = false;
+    let scene, camera, renderer;
+    let clock = new THREE.Clock();
+
+    const player = {
+      pos: new THREE.Vector3(0, 1.75, 58),
+      yaw: 0,
+      pitch: 0,
+      shield: 100,
+      maxShield: 100,
+      health: 100,
+      maxHealth: 100,
+      lastDamageTime: -10,
+      shieldRecharging: false,
+      grenades: 4,
+      inventory: ['ar', 'magnum'],
+      activeSlot: 0,
+      weapons: {
+        ar: { name: 'MA37 ASSAULT RIFLE', mag: 32, maxMag: 32, reserve: 256, fireRate: 0.105, damage: 15, isPlasma: false },
+        magnum: { name: 'M6G MAGNUM', mag: 8, maxMag: 8, reserve: 64, fireRate: 0.28, damage: 34, isPlasma: false },
+        plasma_rifle: { name: 'TYPE-25 PLASMA RIFLE', mag: 100, maxMag: 100, reserve: 0, fireRate: 0.125, damage: 24, isPlasma: true },
+        energy_sword: { name: 'ENERGY SWORD', mag: 100, maxMag: 100, reserve: 0, fireRate: 0.6, damage: 260, isPlasma: true },
+        plasma_pistol: { name: 'TYPE-25 PLASMA PISTOL', mag: 100, maxMag: 100, reserve: 0, fireRate: 0.22, damage: 13, isPlasma: true },
+        needler: { name: 'TYPE-33 NEEDLER', mag: 24, maxMag: 24, reserve: 72, fireRate: 0.13, damage: 8, isPlasma: false }
+      },
+      lastShotTime: 0,
+      reloading: false,
+      reloadProgress: 0,
+      reloadEndTime: 0,
+      meleeAnim: 0,
+      recoilOffset: 0,
+      aiming: false,
+      hasEnergySword: false
+    };
+
+    const input = {
+      moveX: 0,
+      moveY: 0,
+      firing: false,
+      keys: {}
+    };
+
+    // Viewmodel em primeira pessoa (Arma + Braço Esquerdo e Direito do Noble Six)
+    let fpRigGroup, weaponGroup, leftArmGroup, leftForearmGroup, rightArmGroup;
+    let arModelGroup, magnumModelGroup, plasmaModelGroup;
+    let muzzleLight, muzzleFlashMesh, ammoScreenTex, ammoScreenCanvas, ammoScreenCtx;
+
+    // Entidades 3D
+    let nobleTeam = [];
+    let enemies = [];
+    let droppedWeapons = [];
+    let projectiles = [];
+    let grenades3D = [];
+    let particles = [];
+    let colliders = [];
+    let relayBeacon = null;
+    let relayActivated = false;
+    let missionStage = 1;
+    let sectorWave = 1;
+    let relayHoldUntil = 0, relayReady = false;
+    let phantom = null, phantomJob = null, pSnd = null, decals = [], decalI = 0, hitstopT = 0, swordModelGroup, pistolModelGroup, needlerModelGroup;
+    let hitmarkerTimeout = null;
+    let toastTimeout = null;
+
+    function getCurrentWeaponKey() {
+      return player.inventory[player.activeSlot];
+    }
+
+    function getCurrentWeapon() {
+      return player.weapons[getCurrentWeaponKey()];
+    }
+
+    function setAiming(active) {
+      player.aiming = !!active;
+      const btn = document.getElementById('btn-ads');
+      if (btn) {
+        btn.classList.toggle('aiming', player.aiming);
+        btn.setAttribute('aria-pressed', String(player.aiming));
+      }
+    }
+
+    function getWeaponAimFov() {
+      const key = getCurrentWeaponKey();
+      if (key === 'energy_sword') return 72;
+      if (key === 'magnum') return 43;
+      if (key === 'plasma_rifle') return 56;
+      return 58;
+    }
+
+    function showWeaponToast(msg, colorClass = 'purple') {
+      const toast = document.getElementById('weapon-toast');
+      toast.textContent = msg;
+      if (colorClass === 'sky') {
+        toast.style.background = 'rgba(7, 89, 133, 0.92)';
+        toast.style.borderColor = '#38bdf8';
+        toast.style.color = '#e0f2fe';
+      } else {
+        toast.style.background = 'rgba(59, 7, 100, 0.92)';
+        toast.style.borderColor = '#c084fc';
+        toast.style.color = '#f3e8ff';
+      }
+      toast.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2800);
+    }
+
+    function triggerHitmarker(isKillOrBreak = false) {
+      playSound('hitmarker');
+      const hm = document.getElementById('hitmarker');
+      hm.style.stroke = isKillOrBreak ? '#ef4444' : '#ffffff';
+      hm.classList.add('active');
+      clearTimeout(hitmarkerTimeout);
+      hitmarkerTimeout = setTimeout(() => {
+        hm.classList.remove('active');
+      }, 115);
+    }
+
+    function showMenuToast(msg) {
+      const el = document.getElementById('menu-feedback');
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 2600);
+    }
+
+    function updateGrenadeHUD() {
+      document.getElementById('grenade-label').textContent = `${player.grenadeType === 'plasma' ? 'T-1 PLASMA' : 'M9 FRAG'} x${player.grenades}`;
+    }
+
+    // ==================== INICIAR CAMPANHA SOLO ====================
+    function startCampaign() {
+      initAudio();
+      const menu = document.getElementById('main-menu');
+      menu.style.opacity = '0';
+      setTimeout(() => {
+        menu.style.display = 'none';
+        document.getElementById('game-container').style.display = 'block';
+        initGameWorld();
+        gameActive = true;
+        animate();
+      }, 450);
+    }
+
+    function returnToMenu() {
+      gameActive = false;
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('game-container').style.display = 'none';
+      const menu = document.getElementById('main-menu');
+      menu.style.display = 'block';
+      requestAnimationFrame(() => { menu.style.opacity = '1'; });
+    }
+
+    function restartMission() {
+      document.getElementById('end-modal').classList.add('hidden');
+      initGameWorld();
+      gameActive = true;
+    }
+
+    // ==================== CONSTRUÇÃO DO CENÁRIO 3D DE REACH ====================
+    function initGameWorld() {
+      player.pos.set(0, 1.75, 58);
+      player.yaw = 0;
+      player.pitch = 0;
+      setAiming(false);
+      player.shield = 100;
+      player.health = 100;
+      player.grenades = 4;
+      player.inventory = ['ar', 'magnum'];
+      player.activeSlot = 0;
+      player.weapons.ar.mag = 32;
+      player.weapons.ar.reserve = 256;
+      player.weapons.magnum.mag = 8;
+      player.weapons.magnum.reserve = 64;
+      player.weapons.plasma_rifle.mag = 100;
+      player.weapons.energy_sword.mag = 100; player.hasEnergySword = false; player.swordReplaced = null; player.lastCause = '';
+      player.weapons.plasma_pistol.mag = 100; player.weapons.needler.mag = 24; player.weapons.needler.reserve = 72; player.grenadeType = 'frag'; player.ds = null; player.dsReady = 0; player.charging = false;
+      player.reloading = false;
+      relayActivated = false;
+      missionStage = 1;
+      sectorWave = 1;
+      relayHoldUntil = 0; relayReady = false; window._holdSpawned = false; window._lastLeft = -1;
+      window._waveTok = (window._waveTok || 0) + 1; window._fallenBodies = [];
+      phantom = null; phantomJob = null; setPhantomSound(0); decals = []; decalI = 0; hitstopT = 0; skyT = 8; radioT = 12; skyObjs = []; scorches = []; scorchI = 0; player.alUntil = 0; player.alReady = 0;
+
+      nobleTeam = [];
+      enemies = [];
+      droppedWeapons = [];
+      projectiles = [];
+      grenades3D = [];
+      particles = [];
+      colliders = [];
+
+      const canvas = document.getElementById('game-canvas');
+      if (!renderer) {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+      }
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x9aa9b4,0.009);
+      buildSnow();
+      scene.background = new THREE.Color(0x7f93a6);
+      scene.fog = new THREE.FogExp2(0x7f93a6, 0.0092);
+
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 280);
+      camera.rotation.order = 'YXZ';
+      scene.add(camera);
+
+      // Iluminação atmosférica de alto contraste para leitura nítida no mobile
+      const hemiLight = new THREE.HemisphereLight(0xcfe0f2, 0x2a2d33, 0.85);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff0d8, 2.5);
+      dirLight.position.set(38, 60, 28);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      Object.assign(dirLight.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 220 });
+      dirLight.shadow.bias = -0.0006;
+      dirLight.target.position.set(0, 0, -10); scene.add(dirLight.target);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-40, 35, -60);
+      scene.add(rimLight);
+
+      // Planeta gigante com anéis no céu de Reach
+      const planetGeo = new THREE.SphereGeometry(32, 32, 32);
+      const planetMat = new THREE.MeshBasicMaterial({ color: 0xa2b9cc, fog: false });
+      const planet = new THREE.Mesh(planetGeo, planetMat);
+      planet.position.set(-48, 86, -175);
+      scene.add(planet);
+
+      const ringGeo = new THREE.RingGeometry(38, 52, 48);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xc8dce8, side: THREE.DoubleSide, transparent: true, opacity: 0.4, fog: false });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.copy(planet.position);
+      ring.rotation.set(1.1, 0.3, -0.35);
+      scene.add(ring);
+
+      // Terreno montanhoso do vale de Reach
+      const groundGeo = new THREE.PlaneGeometry(210, 240, 84, 96);
+      groundGeo.rotateX(-Math.PI / 2);
+      const posAttr = groundGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+        const edgeDist = Math.max(0, Math.abs(x) - 54);
+        const hill = Math.pow(edgeDist * 0.11, 1.65) + Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.3;
+        posAttr.setY(i, hill);
+      }
+      groundGeo.computeVertexNormals();
+      { const col = new Float32Array(posAttr.count * 3), c = new THREE.Color(), cRock = new THREE.Color(0.58, 0.6, 0.64), cSnow = new THREE.Color(0.86, 0.91, 0.96);
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i), z = posAttr.getZ(i), h = posAttr.getY(i);
+          const n = 0.5 + 0.25 * Math.sin(x * 0.31 + z * 0.17) + 0.15 * Math.sin(x * 0.83 - z * 0.61) + 0.1 * Math.sin(z * 1.9 + x * 1.3);
+          c.setRGB(0.4 + 0.07 * n, 0.36 + 0.06 * n, 0.3 + 0.05 * n);
+          c.lerp(cRock, THREE.MathUtils.clamp((Math.abs(x) - 46) * 0.06, 0, 1));
+          c.lerp(cSnow, THREE.MathUtils.clamp((n - 0.42) * 3 + h * 0.15, 0, 1) * 0.8);
+          col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        groundGeo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, vertexColors: true, map: makeGroundTex(), roughness: 0.93, metalness: 0.02
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Manchas de geada e neve no solo para contraste
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.82 });
+      for (let s = 0; s < 30; s++) {
+        const patch = new THREE.Mesh(new THREE.CircleGeometry(3.0 + (s % 4) * 1.4, 14), snowMat);
+        patch.rotation.x = -Math.PI / 2;
+        patch.position.set(((s * 29) % 100) - 50, 0.03, 55 - s * 4.8);
+        scene.add(patch);
+      }
+
+      // Trilha central
+      const pathGeo = new THREE.PlaneGeometry(9.5, 185);
+      pathGeo.rotateX(-Math.PI / 2);
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0x363028, roughness: 0.94 });
+      const path = new THREE.Mesh(pathGeo, pathMat);
+      path.position.set(0, 0.05, -22);
+      scene.add(path);
+
+      buildEnvironmentProps();
+      buildOpenWorld();
+      scene.traverse(o => { if (o.isMesh && o.geometry && /Dodecahedron|Box|Cylinder/.test(o.geometry.type)) { o.castShadow = true; o.receiveShadow = true; } });
+      buildFogBanks();
+      buildFirstPersonRig();
+      spawnNobleTeam();
+      spawnCovenantSector1(1);
+
+      buildAmmoPips();
+      updateWeaponHUD();
+      updateVitalsHUD();
+      updateEnemyCounterHUD();
+      updateGrenadeHUD();
+      document.getElementById('objective-banner').textContent = 'SETOR 1: VALE DA TEMPESTADE • PATRULHA COVENANT';
+    }
+
+    // ==================== VIEWMODELS A PARTIR DE ESPECIFICAÇÃO (MA37, Plasma Pistol, Needler) ====================
+    const MA37_SPEC = [{"t":"ext","a":[[[-0.17,-0.065],[0.16,-0.065],[0.2,-0.045],[0.2,0.04],[0.12,0.06],[0.0,0.06],[-0.04,0.12],[-0.13,0.12],[-0.2,0.045],[-0.2,-0.03]],0.1,0.008,null],"p":[0,0,-0.1],"r":[0,0,0],"m":"gun"},{"t":"ext","a":[[[-0.15,-0.05],[0.12,-0.05],[0.15,-0.02],[0.15,0.04],[-0.1,0.045],[-0.15,0.02]],0.012,0.003,null],"p":[-0.056,0,-0.1],"r":[0,0,0],"m":"rail"},{"t":"ext","a":[[[-0.04,0.055],[0.2,0.055],[0.2,0.085],[0.16,0.108],[-0.02,0.108],[-0.04,0.1]],0.074,0.006,[[0.0,0.066],[0.12,0.066],[0.12,0.094],[0.0,0.094]]],"p":[0,0,-0.1],"r":[0,0,0],"m":"rail"},{"t":"box","a":[0.016,0.03,0.02],"p":[0,0.12,-0.3],"r":[0,0,0],"m":"rail"},{"t":"ext","a":[[[0.16,-0.06],[0.36,-0.052],[0.37,0.045],[0.16,0.058]],0.1,0.007,null],"p":[0,0,-0.1],"r":[0,0,0],"m":"gun"},{"t":"box","a":[0.05,0.01,0.03],"p":[0,0.056,-0.36],"r":[0,0,0],"m":"rail"},{"t":"box","a":[0.05,0.01,0.03],"p":[0,0.056,-0.42],"r":[0,0,0],"m":"rail"},{"t":"box","a":[0.006,0.026,0.03],"p":[-0.052,0,-0.3],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[0.052,0,-0.3],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[-0.052,0,-0.345],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[0.052,0,-0.345],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[-0.052,0,-0.39],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[0.052,0,-0.39],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[-0.052,0,-0.435],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.026,0.03],"p":[0.052,0,-0.435],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.006,0.01,0.2],"p":[0.052,-0.035,-0.37],"r":[0,0,0],"m":"oli"},{"t":"box","a":[0.006,0.01,0.2],"p":[-0.052,-0.035,-0.37],"r":[0,0,0],"m":"oli"},{"t":"ext","a":[[[-0.035,0],[0.035,0],[0.05,-0.1],[0.06,-0.18],[-0.02,-0.18],[-0.035,-0.1]],0.06,0.005,null],"p":[0,-0.06,-0.12],"r":[0.3,0,0],"m":"dk"},{"t":"ext","a":[[[-0.03,0],[0.03,0],[0.055,-0.13],[0,-0.13]],0.05,0.004,null],"p":[0,-0.058,0.05],"r":[-0.12,0,0],"m":"dk"},{"t":"box","a":[0.01,0.026,0.012],"p":[0,-0.07,-0.02],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.004,0.008,0.14],"p":[0.0505,0.03,-0.38],"r":[0,0,0],"m":"led"},{"t":"box","a":[0.004,0.008,0.14],"p":[-0.0585,0.03,-0.38],"r":[0,0,0],"m":"led"},{"t":"cyl","a":[0.017,0.02,0.14,10],"p":[0,0.02,-0.54],"r":[1.5708,0,0],"m":"rail"},{"t":"cyl","a":[0.026,0.024,0.07,12],"p":[0,0.02,-0.645],"r":[1.5708,0,0],"m":"gun"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.026,0.02,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.013,0.0425,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.013,0.0425,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.026,0.02,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.013,-0.0025,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.013,-0.0025,-0.63],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.026,0.02,-0.66],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.013,0.0425,-0.66],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.013,0.0425,-0.66],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.026,0.02,-0.66],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[-0.013,-0.0025,-0.66],"r":[0,0,0],"m":"dk"},{"t":"box","a":[0.01,0.01,0.016],"p":[0.013,-0.0025,-0.66],"r":[0,0,0],"m":"dk"},{"t":"disp","a":[],"p":[0,0.0835,0.0661],"r":[-0.7494,0,0],"m":"dk"}];
+    const PISTOL_SPEC = [{"t":"ext","a":[[[-0.08,-0.04],[0.1,-0.055],[0.19,-0.01],[0.14,0.055],[0.0,0.075],[-0.09,0.03]],0.07,0.01,null],"p":[0,0,-0.02],"r":[0,0,0],"m":"pp"},{"t":"ext","a":[[[-0.03,0],[0.03,0],[0.055,-0.13],[0,-0.13]],0.05,0.004,null],"p":[0,-0.045,0.05],"r":[-0.15,0,0],"m":"ppd"},{"t":"cyl","a":[0.012,0.02,0.24,8],"p":[-0.032,0.015,-0.3],"r":[1.5708,0,0],"m":"ppd"},{"t":"cyl","a":[0.012,0.02,0.24,8],"p":[0.032,0.015,-0.3],"r":[1.5708,0,0],"m":"ppd"},{"t":"sph","a":[0.03,1,1,1],"p":[0,0.015,-0.27],"r":[0,0,0],"m":"pg","n":"pcore"},{"t":"box","a":[0.012,0.008,0.14],"p":[0,0.078,-0.1],"r":[0,0,0],"m":"pg"}];
+    const NEEDLER_SPEC = [{"t":"ext","a":[[[-0.1,-0.05],[0.12,-0.06],[0.21,-0.02],[0.21,0.05],[0.0,0.065],[-0.1,0.02]],0.075,0.01,null],"p":[0,0,-0.03],"r":[0,0,0],"m":"nd"},{"t":"ext","a":[[[-0.03,0],[0.03,0],[0.055,-0.13],[0,-0.13]],0.05,0.004,null],"p":[0,-0.05,0.05],"r":[-0.15,0,0],"m":"ndd"},{"t":"box","a":[0.05,0.04,0.2],"p":[0,0.082,-0.1],"r":[0,0,0],"m":"cr"},{"t":"cone","a":[0.012,0.1,5],"p":[-0.015,0.082,-0.03],"r":[1.5708,0,-0.2],"m":"crc"},{"t":"cone","a":[0.012,0.1,5],"p":[0.0,0.082,-0.06],"r":[1.5708,0,0.0],"m":"crc"},{"t":"cone","a":[0.012,0.1,5],"p":[0.015,0.082,-0.09],"r":[1.5708,0,0.2],"m":"crc"},{"t":"cone","a":[0.012,0.1,5],"p":[-0.015,0.082,-0.12],"r":[1.5708,0,-0.2],"m":"crc"},{"t":"cone","a":[0.012,0.1,5],"p":[0.0,0.082,-0.15],"r":[1.5708,0,0.0],"m":"crc"},{"t":"cone","a":[0.012,0.1,5],"p":[0.015,0.082,-0.18],"r":[1.5708,0,0.2],"m":"crc"},{"t":"cyl","a":[0.008,0.008,0.22,6],"p":[-0.018,0.01,-0.34],"r":[1.5708,0,0],"m":"ndd"},{"t":"cyl","a":[0.008,0.008,0.22,6],"p":[0.018,0.01,-0.34],"r":[1.5708,0,0],"m":"ndd"},{"t":"box","a":[0.012,0.012,0.04],"p":[0,0.0,-0.46],"r":[0,0,0],"m":"cr"}];
+    const VM_MATS = { gun: [0x424b55, .72, .55], dk: [0x232a31, .8, .4], rail: [0x66717e, .5, .75], oli: [0x7a8a5a, .7, .2], pp: [0x6d3fc0, .35, .7], ppd: [0x2e1a52, .5, .6], nd: [0x8b3a8a, .4, .6], ndd: [0x2a1a33, .6, .5] };
+    const VM_BASIC = { led: 0x7dd3fc, pg: 0x86efac, cr: 0xf472b6, crc: 0xfda4d8 }, _vmc = {};
+    function vmMat(k) { return _vmc[k] || (_vmc[k] = VM_BASIC[k] ? new THREE.MeshBasicMaterial({ color: VM_BASIC[k], toneMapped: false }) : _M(VM_MATS[k][0], VM_MATS[k][1], VM_MATS[k][2], 0x0a0d10)); }
+    function buildDisplay() { // visor trapezoidal rente à face inclinada, com moldura fina (contador de munição)
+      const g = new THREE.Group(), rl = vmMat('rail');
+      [[0.085, 0.005, 0, 0.043], [0.085, 0.005, 0, -0.043], [0.005, 0.085, 0.0425, 0], [0.005, 0.085, -0.0425, 0]].forEach(f => g.add(_at(new THREE.Mesh(new THREE.BoxGeometry(f[0], f[1], 0.004), rl), f[2], f[3], 0.002)));
+      const hs = new THREE.Shape(); [[-0.028,-0.0425],[0.028,-0.0425],[0.0375,-0.005],[0.0375,0.0425],[-0.0375,0.0425],[-0.0375,-0.005]].forEach((p, i) => i ? hs.lineTo(p[0], p[1]) : hs.moveTo(p[0], p[1]));
+      const dg = new THREE.ShapeGeometry(hs), uv = dg.attributes.uv, ps = dg.attributes.position;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + 0.0375) / 0.075, (ps.getY(i) + 0.0425) / 0.085);
+      const dm = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ map: ammoScreenTex, toneMapped: false })); dm.position.z = 0.0012; g.add(dm);
+      return g;
+    }
+    function buildFromSpec(parts) {
+      const g = new THREE.Group();
+      parts.forEach(s => {
+        const a = s.a, m = s.m ? vmMat(s.m) : null; let o;
+        if (s.t === 'box') o = new THREE.Mesh(new THREE.BoxGeometry(a[0], a[1], a[2]), m);
+        else if (s.t === 'cyl') o = _cyl(a[0], a[1], a[2], m, a[3]);
+        else if (s.t === 'sph') o = _sph(a[0], m, a[1], a[2], a[3]);
+        else if (s.t === 'cone') o = _cone(a[0], a[1], m, a[2]);
+        else if (s.t === 'ext') o = ext(a[0], a[1], m, a[2], a[3] || undefined);
+        else o = buildDisplay();
+        if (s.n) o.name = s.n;
+        o.position.set(s.p[0], s.p[1], s.p[2]); o.rotation.set(s.r[0], s.r[1], s.r[2]); g.add(o);
+      });
+      return g;
+    }
+    // ==================== EXPANSÃO 3: Plasma Pistol, Needler, granadas Frag/Plasma, Drop Shield ====================
+    function sfxTone(f0, f1, dur, type, vol) {
+      try {
+        if (!audioCtx || audioMuted) return;
+        const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+        g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+    function releasePistol() { // soltar o gatilho: tiro rápido ou tiro carregado que estoura o escudo
+      const w = player.weapons.plasma_pistol, held = clock.getElapsedTime() - player.chargeStart, fb = document.getElementById('btn-fire');
+      player.charging = false; if (fb) fb.style.boxShadow = '';
+      const c = pistolModelGroup && pistolModelGroup.getObjectByName('pcore'); if (c) c.scale.setScalar(1);
+      if (getCurrentWeaponKey() !== 'plasma_pistol' || w.mag <= 0) return;
+      const oc = held >= 1.1;
+      if (oc) { w.mag = Math.max(0, w.mag - 10); sfxTone(900, 180, 0.3, 'square', 0.07); showWeaponToast('TIRO CARREGADO!', 'purple'); }
+      window._pgo = true; window._oc = oc; player.lastShotTime = -9; firePlayerWeapon(); window._pgo = false; window._oc = false;
+    }
+    function updateCharge(t) {
+      if (!player.charging) return;
+      const k = Math.min(1, (t - player.chargeStart) / 1.1), fb = document.getElementById('btn-fire'), c = pistolModelGroup && pistolModelGroup.getObjectByName('pcore');
+      if (fb) fb.style.boxShadow = '0 0 ' + (16 + k * 40) + 'px rgba(134,239,172,' + (0.4 + k * 0.6) + ')';
+      if (c) c.scale.setScalar(1 + k * 1.6 + Math.sin(t * 30) * 0.1 * k);
+    }
+    function stickNeedle(en) { // cristal do Needler fincado no inimigo
+      if (!enemies.includes(en)) return;
+      en.needles = (en.needles || 0) + 1; en.needleT = en.needleT || 1.3;
+      const c = _at(_cone(0.03, 0.16, _B(0xf472b6), 5), (Math.random() - 0.5) * 0.5, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.2);
+      en.mesh.add(c); (en.nm = en.nm || []).push(c);
+      if (en.needles >= 7) superCombine(en);
+    }
+    function superCombine(en) { // os cristais detonam juntos
+      if (!enemies.includes(en)) return;
+      const p = en.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), n = en.needles || 1;
+      (en.nm || []).forEach(c => en.mesh.remove(c)); en.nm = []; en.needles = 0; en.needleT = 0;
+      playSound('explosion'); spawnImpactParticles(p, 0xf472b6, 26); spawnImpactParticles(p, 0xffffff, 10);
+      [...enemies].forEach(e => { if (e !== en && e.mesh.position.distanceTo(en.mesh.position) < 3.6) damageEnemy(e, 40, false, true); });
+      damageEnemy(en, Math.min(150, n * 20), false, true);
+    }
+    function updateNeedles(dt) { enemies.forEach(e => { if (e.needleT > 0 && (e.needleT -= dt) <= 0 && e.needles > 0) superCombine(e); }); }
+
+    function spawnDropped(type, pos) { // armas e granadas caídas (com leitura de troca no chão)
+      const g = new THREE.Group();
+      if (type === 'plasma_pistol') g.add(buildFromSpec(PISTOL_SPEC));
+      else if (type === 'needler') g.add(buildFromSpec(NEEDLER_SPEC));
+      else { const pl = type === 'grenade_plasma'; g.add(_sph(0.11, pl ? _B(0x38bdf8) : _M(0x4b5563, 0.5, 0.6, 0x7f1d1d)), _at(_cyl(0.04, 0.04, 0.05, _M(0x1f2937), 8), 0, 0.12, 0)); }
+      g.scale.setScalar(type.indexOf('grenade') === 0 ? 1.2 : 1.5); g.position.set(pos.x, 0.25, pos.z); g.rotation.y = Math.random() * 6; scene.add(g);
+      droppedWeapons.push({ type, mesh: g, battery: 100 });
+    }
+    function takeDropped(type) {
+      if (type.indexOf('grenade_') === 0) {
+        const gt = type.slice(8), same = player.grenadeType === gt;
+        player.grenadeType = gt; player.grenades = same ? Math.min(6, player.grenades + 2) : Math.max(2, Math.min(4, player.grenades));
+        updateGrenadeHUD(); playSound('reload'); showWeaponToast(gt === 'plasma' ? 'GRANADA DE PLASMA EQUIPADA (TROCA)' : 'GRANADA FRAG EQUIPADA (TROCA)', gt === 'plasma' ? 'purple' : 'sky'); return;
+      }
+      const w = player.weapons[type];
+      if (type === 'plasma_pistol') w.mag = 100; else { w.mag = w.maxMag; w.reserve = Math.min(96, w.reserve + 48); }
+      const have = player.inventory.indexOf(type);
+      if (have >= 0) player.activeSlot = have; else if (player.inventory.length < 3) { player.inventory.push(type); player.activeSlot = player.inventory.length - 1; } else player.inventory[player.activeSlot] = type;
+      setAiming(false); buildAmmoPips(); updateWeaponHUD(); playSound('reload'); showWeaponToast(w.name + ' EQUIPADA', type === 'needler' ? 'purple' : 'sky');
+    }
+
+    function dropShield() { // domo que bloqueia projéteis inimigos e recarrega o escudo (12s)
+      const n = performance.now();
+      if (!gameActive || n < (player.dsReady || 0)) return;
+      player.dsReady = n + 25000; cooldownBtn('btn-dropshield', 25);
+      const geo = new THREE.SphereGeometry(3.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.5 })));
+      m.position.set(player.pos.x, 0.02, player.pos.z); scene.add(m); player.ds = { m, t: 12, x: player.pos.x, z: player.pos.z };
+      playSound('shield_recharge'); showWeaponToast('DROP SHIELD — BARREIRA E RECARGA DE ESCUDO (12s)', 'sky');
+    }
+    function updateDropShield(dt) {
+      const d = player.ds; if (!d) return;
+      d.t -= dt; d.m.material.opacity = 0.14 + 0.04 * Math.sin(clock.getElapsedTime() * 6);
+      if (Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 3.4) { player.shield = Math.min(player.maxShield, player.shield + 45 * dt); updateVitalsHUD(); }
+      projectiles.forEach(p => { if (!p.isFriendly && p.mesh.position.y < 3.6 && Math.hypot(p.mesh.position.x - d.x, p.mesh.position.z - d.z) < 3.6) { p.life = 0; spawnImpactParticles(p.mesh.position, 0x7dd3fc, 4); } });
+      if (d.t <= 0) { scene.remove(d.m); player.ds = null; }
+    }
+
+    // ==================== EXPANSÃO 2: habilidades e atmosfera de Winter Contingency ====================
+    let skyT = 8, radioT = 12, skyObjs = [], scorches = [], scorchI = 0;
+    function armorLock() { // escudo temporário de emergência: invulnerável e parado por 3s
+      const n = performance.now();
+      if (!gameActive || n < (player.alReady || 0)) return;
+      player.alUntil = n + 3000; player.alReady = n + 16000; cooldownBtn('btn-armorlock', 16);
+      playSound('shield_recharge'); showWeaponToast('ARMOR LOCK — INVULNERÁVEL POR 3s', 'sky');
+      let f = document.getElementById('al-fx');
+      if (!f) { f = document.createElement('div'); f.id = 'al-fx'; f.style.cssText = 'position:fixed;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle,rgba(56,189,248,.05) 40%,rgba(56,189,248,.5) 100%);box-shadow:inset 0 0 90px 30px rgba(125,211,252,.55)'; document.body.appendChild(f); }
+      f.style.opacity = '1'; setTimeout(() => { f.style.opacity = '0'; }, 3000);
+    }
+    function radio(name, msg) { // chamadas de rádio do Noble Team
+      let r = document.getElementById('radio-line');
+      if (!r) { r = document.createElement('div'); r.id = 'radio-line'; r.style.cssText = 'position:fixed;left:12px;top:30%;z-index:21;pointer-events:none;font:600 12px Rajdhani,sans-serif;letter-spacing:.06em;color:#bae6fd;background:rgba(8,24,40,.72);border-left:3px solid #38bdf8;padding:4px 8px;max-width:46vw;opacity:0;transition:opacity .2s'; document.body.appendChild(r); }
+      r.textContent = name + ': ' + msg; r.style.opacity = '1'; beepWarn(1500); setTimeout(() => beepWarn(1900), 110);
+      clearTimeout(r._t); r._t = setTimeout(() => { r.style.opacity = '0'; }, 2800);
+    }
+    function addScorch(p) { // marca de queimadura de plasma no chão
+      if (!scorches.length) {
+        const g = new THREE.CircleGeometry(0.55, 12).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ map: softTex(1), color: 0x0a0612, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        for (let i = 0; i < 24; i++) { const d = new THREE.Mesh(g, m); d.visible = false; scene.add(d); scorches.push(d); }
+      }
+      const d = scorches[scorchI++ % scorches.length]; d.position.set(p.x, Math.max(0.075, groundH(p.x, p.z) + 0.045), p.z); d.rotation.y = Math.random() * 6; d.scale.setScalar(0.7 + Math.random() * 0.9); d.visible = true;
+    }
+    function updateSky(dt, t) { // Falcon cruzando o céu, drop pods caindo ao longe, rádio
+      skyT -= dt; radioT -= dt;
+      if (radioT <= 0) {
+        radioT = 18 + Math.random() * 14;
+        if (enemies.length > 0) { const L = [['KAT', 'Recarregando, me cubram!'], ['JUN', 'Contato à frente!'], ['EMILE', 'Escudo baixo, recuando!'], ['JORGE', 'Avançando, cobertura pesada!']], c = L[Math.floor(Math.random() * L.length)]; radio(c[0], c[1]); }
+      }
+      if (skyT <= 0) {
+        skyT = 14 + Math.random() * 14;
+        const side = Math.random() < 0.5 ? -1 : 1, m = new THREE.Group(), D = _M(0x2b3138, 0.6, 0.5);
+        if (Math.random() < 0.5) {
+          m.add(_sph(1, D, 0.5, 0.3, 1.5), _at(_sph(1, D, 2.2, 0.05, 0.4), 0, 0.1, 0.2), _at(_cyl(0.25, 0.25, 0.2, D, 10), -2, 0.2, 0.2), _at(_cyl(0.25, 0.25, 0.2, D, 10), 2, 0.2, 0.2), _at(_sph(1, D, 0.06, 0.5, 0.35), 0, 0.5, -1.4));
+          m.scale.setScalar(2.4); m.position.set(-side * 140, 58 + Math.random() * 16, player.pos.z - 30 - Math.random() * 60); m.rotation.y = side * Math.PI / 2;
+          skyObjs.push({ m, vx: side * 34, vy: 0 });
+        } else {
+          m.add(_cyl(0.8, 0.8, 2.2, D, 8), _at(_cone(0.8, 1.2, D, 8), 0, -1.7, 0, Math.PI), _at(_cone(0.5, 2.6, _B(0xfb923c), 8), 0, 2.4, 0));
+          m.scale.setScalar(1.6); m.position.set(side * (45 + Math.random() * 40), 90, player.pos.z - 30 - Math.random() * 60); m.rotation.z = side * 0.25;
+          skyObjs.push({ m, vx: -side * 6, vy: -42, pod: true });
+        }
+        scene.add(m);
+      }
+      for (let i = skyObjs.length - 1; i >= 0; i--) {
+        const o = skyObjs[i], p = o.m.position; p.x += o.vx * dt; p.y += o.vy * dt;
+        if (o.pod && !o.landed && p.y <= 1) { o.landed = true; o.vx = o.vy = 0; p.y = 0.9; o.life = 12; o.m.children[2].visible = false; spawnImpactParticles(p, 0xfb923c, 20); addScorch(p); }
+        if ((o.landed && (o.life -= dt) <= 0) || Math.abs(p.x) > 160) { scene.remove(o.m); skyObjs.splice(i, 1); }
+      }
+    }
+
+    // ==================== EXPANSÃO: Phantom, mapa aberto, Energy Sword como arma, efeitos ====================
+    function ext(pts, depth, mat, bev = 0, hole) { // perfil lateral extrudado com chanfro (peças menos "quadradas")
+      const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
+      if (hole) { const h = new THREE.Path(); hole.forEach((p, i) => i ? h.lineTo(p[0], p[1]) : h.moveTo(p[0], p[1])); sh.holes.push(h); }
+      const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, steps: 1 });
+      g.rotateY(Math.PI / 2); g.translate(-depth / 2, 0, 0); return new THREE.Mesh(g, mat);
+    }
+    function groundH(x, z) { return Math.pow(Math.max(0, Math.abs(x) - 54) * 0.11, 1.65) + Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.3; }
+    function hitstop(s) { hitstopT = Math.max(hitstopT, s); }
+
+    // ---------- Energy Sword como arma (substitui a arma em uso) ----------
+    function buildSwordModel() { // Energy Sword Type-1: punho curvo, 2 emissores com faíscas, 2 lâminas curvas que se encontram numa ponta aguda (mistura normal: azul saturado no fundo claro)
+      const g = new THREE.Group(), gm = _M(0x3b424b, 0.45, 0.85, 0x0a0d10), dk = _M(0x1a1e24, 0.6, 0.7), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      const mk = (c, o, ro) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }); m.userData.ro = ro; return m; };
+      const aura = mk(0x38bdf8, 0.3, 1), outer = mk(0x0d8cee, 0.82, 2), core = mk(0xe0f7ff, 0.95, 3), tex = window._haloTex = window._haloTex || softTex(1);
+      window._swM = outer; window._swS = [];
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, -0.035, 0.2), V3(0, -0.005, 0.1), V3(0, 0.012, 0), V3(0, 0.004, -0.09)]), 14, 0.024, 10), gm));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, -0.003, 0.13), V3(0, 0.008, 0.03)]), 6, 0.03, 10), dk));
+      g.add(_at(_sph(0.036, gm), 0, -0.04, 0.21), _at(_cyl(0.022, 0.022, 0.2, gm, 12), 0, 0.012, -0.1, 0, 0, Math.PI / 2));
+      [-1, 1].forEach(s => {
+        g.add(_at(_cyl(0.02, 0.016, 0.09, dk, 10), s * 0.07, 0.012, -0.12, Math.PI / 2), _at(_sph(0.017, new THREE.MeshBasicMaterial({ color: 0x9be7ff, toneMapped: false })), s * 0.07, 0.012, -0.168));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x9be7ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.set(s * 0.07, 0.012, -0.175); sp.scale.set(0.08, 0.08, 1); g.add(sp); window._swS.push(sp);
+      });
+      const blade = (sg, wd, mat) => {
+        const N = 18, pos = [], idx = [];
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, x = sg * (0.07 + 0.04 * Math.sin(Math.PI * t)) * (1 - Math.pow(t, 3)), y = 0.012 + 0.14 * t * t, z = -0.18 - 0.9 * t, w = wd * Math.pow(1 - t, 0.55) + 0.002;
+          pos.push(x - w, y, z, x + w, y, z);
+          if (i < N) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        }
+        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx);
+        const m = new THREE.Mesh(bg, mat); m.renderOrder = mat.userData.ro; m.frustumCulled = false; return m;
+      };
+      [1, -1].forEach(sg => g.add(blade(sg, 0.07, aura), blade(sg, 0.05, outer), blade(sg, 0.018, core)));
+      window._swA = [1, -1].map(sg => { // arcos elétricos ao longo das lâminas
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(16 * 3), 3));
+        const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, toneMapped: false })); l.renderOrder = 4; l.frustumCulled = false; g.add(l); return { l, sg };
+      });
+      g.position.set(-0.02, 0.01, 0.01); g.rotation.set(0.8, 0.3, -0.3); return g;
+    }
+    function updateSwordArcs(t) {
+      if (!window._swA || !swordModelGroup || !swordModelGroup.visible || t - (window._swAt || 0) < 0.06) return;
+      window._swAt = t;
+      window._swA.forEach(A => {
+        const a = A.l.geometry.attributes.position.array, st = Math.random() * 0.3, en = st + 0.4 + Math.random() * 0.4;
+        for (let i = 0; i < 16; i++) {
+          const u = Math.min(1, st + (en - st) * i / 15), j = (i % 2 ? 1 : -1) * 0.012 * Math.random();
+          a[i * 3] = A.sg * (0.07 + 0.04 * Math.sin(Math.PI * u)) * (1 - u * u * u) + j; a[i * 3 + 1] = 0.012 + 0.14 * u * u + j * 0.6; a[i * 3 + 2] = -0.18 - 0.9 * u;
+        }
+        A.l.geometry.attributes.position.needsUpdate = true; A.l.visible = Math.random() > 0.25;
+      });
+    }
+    function equipSword() {
+      const w = player.weapons.energy_sword; w.mag = 100;
+      if (!player.inventory.includes('energy_sword')) { player.swordReplaced = player.inventory[player.activeSlot]; player.inventory[player.activeSlot] = 'energy_sword'; }
+      else player.activeSlot = player.inventory.indexOf('energy_sword');
+      player.hasEnergySword = true; setAiming(false); player.reloading = false;
+      buildAmmoPips(); updateWeaponHUD(); playSound('sword_hum');
+      showWeaponToast('ENERGY SWORD EQUIPADA — SUBSTITUIU SUA ARMA ATUAL', 'purple');
+    }
+    function dropSword() {
+      const i = player.inventory.indexOf('energy_sword'); if (i < 0) return;
+      let r = player.swordReplaced || 'ar'; if (player.inventory.includes(r)) r = ['ar', 'magnum'].find(k => !player.inventory.includes(k)) || 'ar';
+      player.inventory[i] = r; player.hasEnergySword = false; player.activeSlot = i;
+      buildAmmoPips(); updateWeaponHUD(); showWeaponToast('BATERIA DA ENERGY SWORD ESGOTADA', 'sky');
+    }
+
+    // ---------- Phantom: desembarque de reforços (1 malha reutilizada, 1 ativo por vez) ----------
+    function buildPhantom() { // Phantom Type-52: casco largo e achatado, proa fendida, naceles arqueadas, baia ventral
+      const g = new THREE.Group(), H = _M(0x3b2f66, 0.38, 0.7), P = _M(0x4a3b7c, 0.42, 0.65), D = _M(0x151122, 0.6, 0.5), V = _B(0x67e8f9), TH = _B(0x9b8cff);
+      const tube = (pts, r, m) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2]))), 16, r, 10), m);
+      const glow = (x, y, z, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: window._haloTex = window._haloTex || softTex(1), color: 0x8b7bff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); g.add(sp); };
+      g.add(_sph(1, H, 1.9, 0.48, 2.5));
+      [[-1.7, 0.4], [-0.4, 0.44], [0.9, 0.38]].forEach(p => g.add(_at(_sph(1, P, 1.45, 0.16, 0.62), 0, p[1], p[0])));
+      g.add(_at(_sph(0.52, D, 1, 0.4, 1.05), 0, 0.1, 2.6), _at(_sph(0.42, V, 0.95, 0.32, 1), 0, 0.16, 2.66));
+      g.add(_at(_sph(0.3, D), 0, -0.5, 2.3), _at(_cyl(0.07, 0.1, 0.8, D, 8), 0, -0.62, 2.8, Math.PI / 2 - 0.35), _at(_sph(0.08, TH), 0, -0.7, 3.2));
+      [-1, 1].forEach(s => {
+        g.add(tube([[s * 0.7, 0.05, 1.9], [s * 0.78, 0, 2.8], [s * 0.56, -0.25, 3.5], [s * 0.3, -0.6, 3.95]], 0.3, H), _at(_cone(0.3, 0.5, D, 10), s * 0.3, -0.62, 4.2, Math.PI / 2 + 0.5));
+        g.add(tube([[s * 1.5, 0.25, 1.9], [s * 2.5, 0.05, 0.8], [s * 2.95, -0.25, -0.6], [s * 2.65, -0.4, -2.2]], 0.62, H));
+        g.add(_at(_sph(0.5, D, 1, 0.8, 0.7), s * 1.5, 0.25, 2.05), _at(_cyl(0.68, 0.64, 0.25, D, 14), s * 2.65, -0.4, -2.3, Math.PI / 2));
+        [-0.28, 0.28].forEach(oy => { g.add(_at(_sph(0.2, TH, 1, 1, 0.5), s * 2.65, -0.4 + oy, -2.5)); glow(s * 2.65, -0.4 + oy, -2.75, 1.3); });
+      });
+      g.add(_at(_sph(0.95, D, 1, 0.25, 1.4), 0, -0.42, -0.3), _at(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 24), V), 0, -0.6, -0.3, Math.PI / 2));
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 1.6, 4.2, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x8b9bff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      bm.position.set(0, -2.7, -0.3); bm.name = 'pBeam'; g.add(bm);
+      g.scale.setScalar(3.2); g.visible = false; scene.add(g); return g;
+    }
+    function setPhantomSound(v) {
+      try {
+        if (!audioCtx || audioMuted) v = 0;
+        if (!pSnd && v > 0) {
+          const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+          o1.type = 'sawtooth'; o1.frequency.value = 48; o2.type = 'triangle'; o2.frequency.value = 71; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0;
+          o1.connect(f); o2.connect(f); f.connect(g); g.connect(audioCtx.destination); o1.start(); o2.start(); pSnd = { g };
+        }
+        if (pSnd) pSnd.g.gain.setTargetAtTime(v * 0.16, audioCtx.currentTime, 0.15);
+      } catch (e) {}
+    }
+    function sfxBreak() {
+      try {
+        if (!audioCtx || audioMuted) return;
+        const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.28);
+        g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.32);
+      } catch (e) {}
+    }
+    function launchPhantom(list) {
+      if (phantomJob) return;
+      let hx = 0, hz = 0; list.forEach(e => { hx += e.x; hz += e.z; }); hx /= list.length; hz /= list.length;
+      if (!phantom) phantom = buildPhantom();
+      phantomJob = { list, hx, hz, side: Math.random() < 0.5 ? -1 : 1, t: 0, n: 0 };
+      phantom.visible = true; phantom.position.set(hx - phantomJob.side * 150, 50, hz - 160); phantom.rotation.y = Math.atan2(phantomJob.side * 150, 160); radio(['EMILE', 'JUN', 'KAT', 'JORGE'][Math.floor(Math.random() * 4)], 'Contato! Phantom entrando, preparar!');
+      playSound('shield_recharge');
+    }
+    function callPhantom(stage, wave) {
+      if (phantomJob) { setTimeout(() => callPhantom(stage, wave), 1500); return; }
+      missionStage = stage; sectorWave = wave;
+      document.getElementById('objective-banner').textContent = SECTOR_WAVES[stage].banners[wave - 1];
+      launchPhantom(SECTOR_WAVES[stage].waves[wave - 1].map(a => ({ t: a[0], x: a[1], z: a[2] })));
+    }
+    function dropEnemy(e, at) {
+      let x = e.x, z = e.z, n = 0;
+      while (checkCollision(x, z, 0.9) && n++ < 8) z += 2.2; // nunca aterrissa dentro de rochas/Relay
+      spawnCovenantEnemy(e.t, x, z); if (e.t === 'general') radio('JUN', 'General Elite no perímetro, mantenham distância!');
+      const en = enemies[enemies.length - 1], m = en.mesh, x0 = at.x + (Math.random() - 0.5) * 2, z0 = at.z + (Math.random() - 0.5) * 2, y0 = at.y - 2.2;
+      m.position.set(x0, y0, z0);
+      en.drop = { t: 0, dur: 1.5 + Math.random() * 0.5, x0, y0, z0, x1: x, z1: z, bs: m.scale.y };
+    }
+    function updateDrop(en, dt) {
+      const d = en.drop, m = en.mesh; d.t += dt;
+      const k = Math.min(1, d.t / d.dur), e = k * k * (3 - 2 * k);
+      if (k < 1) { m.position.set(d.x0 + (d.x1 - d.x0) * e, d.y0 * (1 - e), d.z0 + (d.z1 - d.z0) * e); m.rotation.y = Math.atan2(player.pos.x - m.position.x, player.pos.z - m.position.z); animateRig(en, dt, 0.25, d.t); return; }
+      if (!d.landed) { d.landed = true; m.position.set(d.x1, 0, d.z1); spawnImpactParticles(m.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 0xcbd5e1, 8); }
+      const l = (d.t - d.dur) / 0.4;
+      if (l < 1) m.scale.y = d.bs * (1 - 0.18 * Math.sin(l * Math.PI)); else { m.scale.y = d.bs; en.drop = null; }
+    }
+    function updatePhantom(dt, t) {
+      const J = phantomJob;
+      if (!J) { setPhantomSound(0); return; }
+      J.t += dt;
+      const IN = 4.5, HOLD = 1.0 + J.list.length * 0.55, OUT = 4.0, s = J.side;
+      const hov = new THREE.Vector3(J.hx, 12.5, J.hz), from = new THREE.Vector3(J.hx - s * 150, 50, J.hz - 160), to = new THREE.Vector3(J.hx + s * 150, 56, J.hz - 150);
+      let pos, beam = 0, yaw = Math.atan2(s * 150, 160);
+      if (J.t < IN) { const k = 1 - Math.pow(1 - J.t / IN, 3); pos = from.clone().lerp(hov, k); }
+      else if (J.t < IN + HOLD) {
+        pos = hov.clone(); pos.y += Math.sin(t * 1.6) * 0.35; pos.x += Math.sin(t * 0.7) * 0.4; beam = Math.min(1, (J.t - IN) / 0.8);
+        while (J.n < J.list.length && J.t - IN > 0.8 + J.n * 0.55) dropEnemy(J.list[J.n++], pos);
+      } else if (J.t < IN + HOLD + OUT) {
+        const u = (J.t - IN - HOLD) / OUT; pos = hov.clone().lerp(to, u * u * (1 + u)); beam = Math.max(0, 1 - u * 4); yaw = Math.atan2(s * 150, -150);
+      } else { phantom.visible = false; phantomJob = null; setPhantomSound(0); if (enemies.length === 0) advanceWave(); return; }
+      phantom.position.copy(pos);
+      let d = yaw - phantom.rotation.y; d = ((d + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; phantom.rotation.y += d * Math.min(1, dt * 1.6);
+      phantom.getObjectByName('pBeam').material.opacity = 0.22 * beam * (0.8 + 0.2 * Math.sin(t * 9));
+      setPhantomSound(Math.max(0, 1 - pos.distanceTo(player.pos) / 150));
+    }
+
+    // ---------- Mapa aberto: pinheiros e rochas instanciados ----------
+    function buildOpenWorld() {
+      const D = new THREE.Object3D(), rnd = (a, b) => a + Math.random() * (b - a), N = 170;
+      const tiers = [[new THREE.CylinderGeometry(0.16, 0.24, 1.6, 7), 0x3b2a1e, 0.8], [new THREE.ConeGeometry(1.5, 2.3, 9), 0x1c3a33, 2.45], [new THREE.ConeGeometry(1.15, 2.0, 9), 0x21453b, 3.7], [new THREE.ConeGeometry(0.8, 1.7, 9), 0x2c5446, 4.75], [new THREE.ConeGeometry(0.55, 0.8, 9), 0xe8f1f8, 5.4]];
+      const meshes = tiers.map(t => { const m = new THREE.InstancedMesh(t[0], _M(t[1], 0.92, 0), N); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+      for (let i = 0; i < N; i++) {
+        const x = rnd(16, 75) * (Math.random() < 0.5 ? -1 : 1), z = rnd(-105, 78), s = rnd(0.8, 1.7), ry = rnd(0, 6.3);
+        tiers.forEach((t, k) => { D.position.set(x, groundH(x, z) + t[2] * s, z); D.rotation.set(0, ry, 0); D.scale.setScalar(s); D.updateMatrix(); meshes[k].setMatrixAt(i, D.matrix); });
+        if (Math.abs(x) < 40) colliders.push({ x, z, r: 0.5 * s });
+      }
+      const R = 130, rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.05 }), R);
+      for (let i = 0; i < R; i++) {
+        const x = rnd(-85, 85), z = rnd(-105, 78);
+        if (Math.abs(x) < 16) { i--; continue; }
+        const s = Math.random() < 0.2 ? rnd(2.2, 4.4) : rnd(0.5, 1.7);
+        D.position.set(x, groundH(x, z) + s * 0.35, z); D.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); D.scale.set(s * rnd(0.9, 1.5), s * rnd(0.55, 0.95), s * rnd(0.9, 1.4)); D.updateMatrix();
+        rocks.setMatrixAt(i, D.matrix); rocks.setColorAt(i, new THREE.Color().setHSL(0.6, 0.07, rnd(0.28, 0.5)));
+        if (Math.abs(x) < 46 && s > 1.1) colliders.push({ x, z, r: s * 0.9 });
+      }
+      rocks.frustumCulled = false; rocks.castShadow = true; rocks.receiveShadow = true; scene.add(rocks);
+    }
+
+    // ---------- Marcas de impacto, cooldown visual dos botões e modo leve ----------
+    function addDecal(p) {
+      if (!decals.length) {
+        const g = new THREE.CircleGeometry(0.14, 8).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ color: 0x0b0f14, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        for (let i = 0; i < 28; i++) { const d = new THREE.Mesh(g, m); d.visible = false; scene.add(d); decals.push(d); }
+      }
+      const d = decals[decalI++ % decals.length]; d.position.set(p.x, Math.max(0.07, groundH(p.x, p.z) + 0.04), p.z); d.rotation.y = Math.random() * 6; d.scale.setScalar(0.7 + Math.random() * 0.8); d.visible = true;
+    }
+    const _cds = {};
+    function cooldownBtn(id, secs) {
+      const b = document.getElementById(id); if (!b) return;
+      let o = b.querySelector('.cd'); if (!o) { o = document.createElement('i'); o.className = 'cd'; b.appendChild(o); }
+      _cds[id] = { o, end: performance.now() + secs * 1000, dur: secs * 1000 };
+    }
+    function updateCooldowns() {
+      const n = performance.now();
+      for (const id in _cds) { const c = _cds[id], r = (c.end - n) / c.dur; if (r <= 0) { c.o.style.setProperty('--p', '0deg'); delete _cds[id]; } else c.o.style.setProperty('--p', (r * 360) + 'deg'); }
+    }
+    function goLite() {
+      if (!renderer || !scene || window._lite) return;
+      window._lite = true; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1);
+      snowLayers.forEach(L => L.p.geometry.setDrawRange(0, Math.floor(L.p.geometry.attributes.position.count * 0.45)));
+      fogBanks.forEach((f, i) => { f.visible = i % 2 === 0; });
+      scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+      showWeaponToast('MODO LEVE: SOMBRAS E NEVE REDUZIDAS', 'sky');
+    }
+
+    // ==================== NEVE EM CAMADAS, NÉVOA VOLUMÉTRICA E TEXTURA PROCEDURAL ====================
+    function softTex(a){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
+    function makeGroundTex(){
+      const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#d0d0d0';x.fillRect(0,0,256,256);
+      for(let i=0;i<2600;i++){const v=110+Math.random()*130|0;x.fillStyle='rgba('+v+','+v+','+v+',0.35)';x.beginPath();x.arc(Math.random()*256,Math.random()*256,Math.random()*3+0.5,0,6.283);x.fill();}
+      for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,0.07)';x.beginPath();x.ellipse(Math.random()*256,Math.random()*256,20+Math.random()*30,8+Math.random()*14,Math.random()*3,0,6.283);x.fill();}
+      const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(46,52);t.anisotropy=4;return t;
+    }
+    let snowLayers=[], fogBanks=[];
+    function buildSnow(){
+      snowLayers=[];const tex=softTex(1);
+      [[1100,0.2,1.7,0.95,0.5],[700,0.32,1.05,0.8,0.8],[360,0.52,0.65,0.62,1.1]].forEach(L=>{
+        const g=new THREE.BufferGeometry(),a=new Float32Array(L[0]*3);
+        for(let i=0;i<L[0];i++){a[i*3]=player.pos.x+(Math.random()-0.5)*56;a[i*3+1]=Math.random()*26;a[i*3+2]=player.pos.z+(Math.random()-0.5)*56;}
+        g.setAttribute('position',new THREE.BufferAttribute(a,3));
+        const p=new THREE.Points(g,new THREE.PointsMaterial({map:tex,color:0xeaf6ff,size:L[1],transparent:true,opacity:L[3],depthWrite:false,sizeAttenuation:true}));
+        p.frustumCulled=false;p.name='winterSnow';scene.add(p);snowLayers.push({p,vy:L[2],sway:L[4]});
+      });
+    }
+    function buildFogBanks(){
+      fogBanks=[];const tex=softTex(0.55);
+      for(let i=0;i<34;i++){
+        const f=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xa9bccd,transparent:true,opacity:0.2,depthWrite:false}));
+        const sc=14+Math.random()*16;f.scale.set(sc,sc*0.38,1);
+        f.userData={x:(Math.random()-0.5)*110,y:0.8+Math.random()*2.6,o:0.14+Math.random()*0.14};
+        f.position.set(f.userData.x,f.userData.y,62-i*4.4);scene.add(f);fogBanks.push(f);
+      }
+    }
+    function updateSnow(dt,t){
+      const px=player.pos.x,pz=player.pos.z;
+      snowLayers.forEach(L=>{
+        const a=L.p.geometry.attributes.position.array;
+        for(let i=0;i<a.length;i+=3){
+          a[i+1]-=dt*L.vy;a[i]+=dt*(0.9+Math.sin(t*0.4+i)*L.sway);a[i+2]+=dt*Math.cos(t*0.3+i)*L.sway*0.6;
+          if(a[i+1]<0)a[i+1]+=26;
+          const dx=a[i]-px,dz=a[i+2]-pz;
+          if(dx>28)a[i]-=56;else if(dx<-28)a[i]+=56;
+          if(dz>28)a[i+2]-=56;else if(dz<-28)a[i+2]+=56;
+        }
+        L.p.geometry.attributes.position.needsUpdate=true;
+      });
+      fogBanks.forEach((f,i)=>{f.position.x=f.userData.x+Math.sin(t*0.07+i)*3.5;f.position.y=f.userData.y+Math.sin(t*0.12+i*2)*0.4;f.material.opacity=f.userData.o*(0.8+0.2*Math.sin(t*0.2+i));});
+    }
+
+    function buildEnvironmentProps() {
+      // Rochas esculpidas com sombreamento facetado e bordas visíveis para alto contraste no mobile
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: 0x2a313a,
+        roughness: 0.72,
+        metalness: 0.18,
+        flatShading: true
+      });
+      const rockEdgeMat = new THREE.LineBasicMaterial({
+        color: 0x64748b,
+        transparent: true,
+        opacity: 0.45
+      });
+
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.5, metalness: 0.35 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.36, metalness: 0.7 });
+
+      const rockPositions = [
+        [-9.5, 44, 2.2], [10.2, 40, 2.5], [-12.5, 26, 3.0], [11.5, 22, 2.6],
+        [-8.8, 8, 2.4], [9.5, 4, 2.8], [-13.2, -10, 3.2], [12.4, -14, 3.0],
+        [-9.4, -28, 2.6], [10.5, -32, 3.1], [-14.2, -48, 3.5], [13.5, -52, 3.4],
+        [-8.8, -68, 2.8], [9.6, -70, 3.0], [-19.5, 30, 4.2], [19.5, 12, 4.5],
+        [-20.2, -18, 4.6], [20.2, -42, 4.4], [-19.5, -66, 4.8], [19.5, -74, 4.5]
+      ];
+
+      rockPositions.forEach(([x, z, scale]) => {
+        const geo = new THREE.DodecahedronGeometry(scale, 1);
+        const mesh = new THREE.Mesh(geo, rockMat);
+        mesh.position.set(x, scale * 0.62, z);
+        mesh.rotation.set(Math.random(), Math.random(), Math.random());
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Contorno sutil nas facetas da rocha
+        const edges = new THREE.EdgesGeometry(geo, 22);
+        const wire = new THREE.LineSegments(edges, rockEdgeMat);
+        mesh.add(wire);
+
+        scene.add(mesh);
+        colliders.push({ x, z, r: scale * 0.88 });
+      });
+
+      // Barricadas UNSC com faixas de alerta
+      const barricadeCoords = [
+        [-4.8, 34, 0.2], [5.4, 30, -0.25],
+        [-5.4, 2, 0.15], [5.0, -2, -0.2],
+        [-5.6, -38, 0.18], [5.2, -42, -0.22],
+        [-5.0, -66, 0.12], [4.8, -68, -0.15]
+      ];
+      barricadeCoords.forEach(([x, z, rotY]) => {
+        const bGroup = new THREE.Group();
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.18, 0.55), metalMat);
+        wall.position.y = 0.59;
+        bGroup.add(wall);
+
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.16, 0.58), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+        stripe.position.y = 0.96;
+        bGroup.add(stripe);
+
+        bGroup.position.set(x, 0, z);
+        bGroup.rotation.y = rotY;
+        scene.add(bGroup);
+        colliders.push({ x, z, r: 1.5 });
+      });
+
+      // Caixas de suprimentos UNSC
+      [[-3.6, 48], [3.8, 12], [-3.8, -26], [3.6, -62]].forEach(([x, z]) => {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.35), crateMat);
+        crate.position.set(x, 0.52, z);
+        scene.add(crate);
+        colliders.push({ x, z, r: 0.92 });
+      });
+
+      // Relay de Comunicação de Visegrad
+      relayBeacon = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.55, 1.3, 12), metalMat);
+      base.position.y = 0.65;
+      relayBeacon.add(base);
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 4.6, 12), metalMat);
+      mast.position.y = 2.8;
+      relayBeacon.add(mast);
+
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.6, 16, 1, true), metalMat);
+      dish.position.set(0, 4.5, 0.35);
+      dish.rotation.x = Math.PI * 0.65;
+      relayBeacon.add(dish);
+
+      const beaconOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      beaconOrb.position.y = 5.1;
+      beaconOrb.name = 'beaconOrb';
+      relayBeacon.add(beaconOrb);
+
+      relayBeacon.position.set(0, 0, -82);
+      scene.add(relayBeacon);
+      colliders.push({ x: 0, z: -82, r: 1.45 });
+    }
+
+    // ==================== PRIMEIRA PESSOA: BRAÇO ESQUERDO NOBLE SIX + ARMAS ====================
+    function buildFirstPersonRig() {
+      if (fpRigGroup) camera.remove(fpRigGroup);
+      fpRigGroup = new THREE.Group();
+
+      // Materiais Spartan Mjolnir Mk.V[B] do Noble Six
+      const spartanSteelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.36, metalness: 0.72 });
+      const armorTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.55 });
+      const tacticalYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4, metalness: 0.35 });
+      const undersuitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+
+      // ---------- BRAÇO ESQUERDO DO NOBLE SIX (Ombro + Bíceps + Antebraço + Luva) ----------
+      leftArmGroup = new THREE.Group();
+      leftArmGroup.position.set(-0.22, -0.24, -0.22);
+
+      // Ombreira Spartan Mjolnir Mk.V[B] no canto inferior esquerdo (sem obstruir a mira)
+      const pauldron = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.16, 12), spartanSteelMat);
+      pauldron.rotation.z = -0.35;
+      pauldron.rotation.x = 0.25;
+      pauldron.position.set(-0.04, 0.03, 0.06);
+      const pauldronStripe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.11), tacticalYellowMat);
+      pauldronStripe.position.set(-0.05, 0.05, 0.05);
+      pauldronStripe.rotation.z = -0.35;
+      leftArmGroup.add(pauldron, pauldronStripe);
+
+      // Braço superior (bíceps blindado)
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.052, 0.29, 12), undersuitMat);
+      upperArm.position.set(0.075, -0.055, -0.105);
+      upperArm.rotation.set(0.98, 0.02, -0.43);
+      leftArmGroup.add(upperArm);
+
+      // Subgrupo do Antebraço + Luva (para animar recarga e soco independentemente)
+      leftForearmGroup = new THREE.Group();
+      leftForearmGroup.position.set(0.17, -0.005, -0.205);
+
+      const forearmArmor = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.059, 0.30, 12), spartanSteelMat);
+      forearmArmor.rotation.set(-1.268, 0, -0.581);
+      forearmArmor.position.set(0.157, -0.087, -0.039);
+
+      const wristPad = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.03, 0.08), armorTrimMat);
+      wristPad.position.set(0.212, -0.062, -0.119);
+      wristPad.rotation.set(-1.268, 0, -0.581);
+
+      // Luva tática segurando o guarda-mão / apoiando a arma
+      const glovePalm = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), undersuitMat);
+      glovePalm.scale.set(1.1, 0.85, 1.3);
+      glovePalm.position.set(0.25, -0.025, -0.185);
+
+      const gloveKnuckles = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.035, 0.055), spartanSteelMat);
+      gloveKnuckles.position.set(0.26, -0.01, -0.195);
+
+      leftForearmGroup.add(forearmArmor, wristPad, glovePalm, gloveKnuckles);
+      { const ec = new THREE.Mesh(new THREE.SphereGeometry(0.059, 12, 10), spartanSteelMat); ec.position.set(0.075, -0.124, 0.081); leftForearmGroup.add(ec); }
+      leftArmGroup.add(leftForearmGroup);
+      fpRigGroup.add(leftArmGroup);
+
+      // ---------- BRAÇO DIREITO / MÃO NO GATILHO ----------
+      rightArmGroup = new THREE.Group();
+      rightArmGroup.position.set(0.26, -0.27, -0.18);
+      const rightForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.055, 0.24, 10), spartanSteelMat);
+      rightForearm.rotation.set(1.3, 0, 0.25);
+      rightForearm.position.set(0.03, 0.01, -0.04);
+      const rightGlove = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), undersuitMat);
+      rightGlove.position.set(0, 0.03, -0.14);
+      rightArmGroup.add(rightForearm, rightGlove);
+      fpRigGroup.add(rightArmGroup);
+
+      // ---------- GRUPO DA ARMA EQUIPADA ----------
+      weaponGroup = new THREE.Group();
+      weaponGroup.position.set(0.23, -0.21, -0.35);
+
+      // Tela de munição do Assault Rifle
+      ammoScreenCanvas = document.createElement('canvas');
+      ammoScreenCanvas.width = 112;
+      ammoScreenCanvas.height = 128;
+      ammoScreenCtx = ammoScreenCanvas.getContext('2d');
+      ammoScreenTex = new THREE.CanvasTexture(ammoScreenCanvas);
+
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.35, metalness: 0.8 });
+      const gunMetal = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.75 });
+      const plasmaPurple = new THREE.MeshStandardMaterial({
+        color: 0x6d28d9,
+        roughness: 0.22,
+        metalness: 0.78,
+        emissive: 0x4c1d95,
+        emissiveIntensity: 0.48
+      });
+      const plasmaGlow = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      // 1. MA37 (alpha) — malha gerada da especificação; contador embutido na cabeça traseira inclinada
+      arModelGroup = buildFromSpec(MA37_SPEC); arModelGroup.scale.setScalar(1.1); arModelGroup.position.set(0, 0, -0.03);
+      weaponGroup.add(arModelGroup);
+
+      // 2. Modelo M6G Magnum (Prata/Preto com mira iluminada)
+      magnumModelGroup = new THREE.Group();
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.092, 0.34), gunMetal);
+      slide.position.set(0, 0.03, -0.18);
+      const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.04, 0.31), darkMetal);
+      lowerFrame.position.set(0, -0.025, -0.17);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.14, 0.088), darkMetal);
+      grip.position.set(0, -0.07, -0.06);
+      grip.rotation.x = 0.22;
+      const sight = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.02, 0.014), plasmaGlow);
+      sight.position.set(0, 0.1, -0.33);
+      const mrail = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.01, 0.25), darkMetal); mrail.position.set(0, 0.082, -0.2);
+      const rear = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.018, 0.016), darkMetal); rear.position.set(0, 0.09, -0.08);
+      const tguard = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.07), darkMetal); tguard.position.set(0, -0.052, -0.11);
+      const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 10), gunMetal); brake.rotation.x = Math.PI / 2; brake.position.set(0, 0.03, -0.37);
+      magnumModelGroup.add(slide, lowerFrame, grip, sight, mrail, rear, tguard, brake);
+      magnumModelGroup.visible = false;
+      weaponGroup.add(magnumModelGroup);
+
+      // 3. Modelo Type-25 Covenant Plasma Rifle (Roxo metálico curvo + núcleo de plasma ciano)
+      plasmaModelGroup = new THREE.Group();
+      const upperCowl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.5, 12), plasmaPurple);
+      upperCowl.rotation.x = Math.PI / 2;
+      upperCowl.scale.set(1.25, 0.75, 1);
+      upperCowl.position.set(0, 0.072, -0.19);
+
+      const lowerCowl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.46, 12), plasmaPurple);
+      lowerCowl.rotation.x = Math.PI / 2;
+      lowerCowl.scale.set(1.2, 0.7, 1);
+      lowerCowl.position.set(0, -0.042, -0.18);
+
+      const plasmaCore = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.38, 10), plasmaGlow);
+      plasmaCore.rotation.x = Math.PI / 2;
+      plasmaCore.position.set(0, 0.015, -0.18);
+
+      plasmaModelGroup.add(upperCowl, lowerCowl, plasmaCore);
+      plasmaModelGroup.visible = false;
+      weaponGroup.add(plasmaModelGroup);
+
+      swordModelGroup = buildSwordModel(); swordModelGroup.visible = false; weaponGroup.add(swordModelGroup);
+      pistolModelGroup = buildFromSpec(PISTOL_SPEC); needlerModelGroup = buildFromSpec(NEEDLER_SPEC); pistolModelGroup.visible = needlerModelGroup.visible = false; weaponGroup.add(pistolModelGroup, needlerModelGroup);
+
+      // Muzzle Flash 3D na ponta do cano
+      muzzleLight = new THREE.PointLight(0xffaa33, 0, 8.5);
+      muzzleLight.position.set(0, 0.05, -0.66);
+      weaponGroup.add(muzzleLight);
+
+      const flashGeo = new THREE.ConeGeometry(0.09, 0.28, 10);
+      flashGeo.rotateX(-Math.PI / 2);
+      const flashMat = new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending
+      });
+      muzzleFlashMesh = new THREE.Mesh(flashGeo, flashMat);
+      muzzleFlashMesh.position.set(0, 0.03, -0.68);
+      weaponGroup.add(muzzleFlashMesh);
+
+      fpRigGroup.add(weaponGroup);
+      camera.add(fpRigGroup);
+
+      updateWeaponModelVisibility();
+      updateWeaponScreenTexture();
+    }
+
+    function updateWeaponModelVisibility() {
+      const key = getCurrentWeaponKey();
+      if (arModelGroup) arModelGroup.visible = (key === 'ar');
+      if (magnumModelGroup) magnumModelGroup.visible = (key === 'magnum');
+      if (plasmaModelGroup) plasmaModelGroup.visible = (key === 'plasma_rifle');
+      if (swordModelGroup) swordModelGroup.visible = (key === 'energy_sword');
+      if (leftArmGroup) leftArmGroup.visible = key !== 'energy_sword';
+      if (pistolModelGroup) pistolModelGroup.visible = (key === 'plasma_pistol');
+      if (needlerModelGroup) needlerModelGroup.visible = (key === 'needler');
+      { const mz = { ar: -0.78, magnum: -0.42, plasma_rifle: -0.5, plasma_pistol: -0.43, needler: -0.46 }[key]; if (mz && muzzleFlashMesh) { muzzleFlashMesh.position.z = mz; if (muzzleLight) muzzleLight.position.z = mz; } }
+
+      // Ajusta posição da mão esquerda de apoio conforme o tipo de arma
+      if (leftForearmGroup) {
+        if (key === 'magnum') {
+          leftForearmGroup.position.set(0.19, -0.015, -0.17);
+        } else {
+          leftForearmGroup.position.set(0.17, -0.005, -0.205);
+        }
+      }
+    }
+
+    function updateWeaponScreenTexture() {
+      if (!ammoScreenCtx) return;
+      const w = getCurrentWeapon();
+      ammoScreenCtx.fillStyle = '#04182b';
+      ammoScreenCtx.fillRect(0, 0, 112, 128);
+
+      ammoScreenCtx.strokeStyle = '#38bdf8';
+      ammoScreenCtx.lineWidth = 3;
+      ammoScreenCtx.strokeRect(4, 4, 104, 120);
+
+      ammoScreenCtx.fillStyle = w.mag <= 8 ? '#ef4444' : '#38bdf8';
+      ammoScreenCtx.font = 'bold 68px monospace'; ammoScreenCtx.shadowColor = '#7dd3fc'; ammoScreenCtx.shadowBlur = 12;
+      ammoScreenCtx.textAlign = 'center';
+      ammoScreenCtx.textBaseline = 'middle';
+      ammoScreenCtx.fillText(String(w.mag).padStart(2, '0'), 56, 62); ammoScreenCtx.shadowBlur = 0; ammoScreenCtx.font = 'bold 15px monospace'; ammoScreenCtx.fillText('MA37', 56, 112);
+      ammoScreenTex.needsUpdate = true;
+    }
+
+    // ==================== MODELOS 3D ORGÂNICOS DO NOBLE TEAM (COM ESCUDO DE ENERGIA) ====================
+    function createSpartanMesh(primaryColor, visorColor, role = 'carter') {
+      const group = new THREE.Group();
+      const isHeavy = role === 'jorge';
+      const scale = isHeavy ? 1.16 : 1.0;
+
+      const armorMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.34, metalness: 0.65 });
+      const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.5 });
+      const undersuitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+      const visorMat = new THREE.MeshStandardMaterial({
+        color: visorColor,
+        roughness: 0.14,
+        metalness: 0.92,
+        emissive: visorColor,
+        emissiveIntensity: 0.35
+      });
+
+      // Pernas cilíndricas articuladas (Coxa + Joelho + Canela)
+      [-0.16, 0.16].forEach((sideX, idx) => {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(sideX * scale, 0.86 * scale, 0);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115 * scale, 0.095 * scale, 0.42 * scale, 12), armorMat);
+        thigh.position.y = -0.21 * scale;
+        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.095 * scale, 10, 10), darkTrimMat);
+        knee.position.set(0, -0.42 * scale, 0.03 * scale);
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.098 * scale, 0.082 * scale, 0.42 * scale, 12), armorMat);
+        shin.position.y = -0.63 * scale;
+        const boot = new THREE.Mesh(new THREE.SphereGeometry(0.15 * scale, 12, 9).scale(0.62, 0.5, 1.12), darkTrimMat);
+        boot.position.set(0, -0.82 * scale, 0.04 * scale);
+
+        legPivot.add(thigh, knee, shin, boot);
+        group.add(legPivot);
+        if (idx === 0) group.userData.leftLeg = legPivot;
+        else group.userData.rightLeg = legPivot;
+      });
+
+      // Cintura e Tronco esculpido arredondado
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.21 * scale, 0.22 * scale, 12), darkTrimMat);
+      pelvis.position.y = 0.92 * scale;
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.31 * scale, 0.23 * scale, 0.56 * scale, 14), armorMat);
+      torso.scale.set(1.15, 1, 0.78);
+      torso.position.y = 1.28 * scale;
+
+      // Peitoral anatômico Mjolnir
+      const chestPlate = new THREE.Mesh(
+        new THREE.SphereGeometry(0.29 * scale, 14, 12),
+        isHeavy ? new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.36, metalness: 0.55 }) : darkTrimMat
+      );
+      chestPlate.scale.set(1.08, 0.85, 0.75);
+      chestPlate.position.set(0, 1.32 * scale, 0.08 * scale);
+
+      // Mochila / Gerador dorsal arredondado
+      const backpack = new THREE.Mesh(
+        new THREE.CylinderGeometry(isHeavy ? 0.24 : 0.17, isHeavy ? 0.26 : 0.19, isHeavy ? 0.52 : 0.4, 12),
+        darkTrimMat
+      );
+      backpack.position.set(0, 1.3 * scale, -0.22 * scale);
+
+      // Manto/Capuz de reconhecimento do Jun
+      if (role === 'jun') {
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 10, 18), new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.9 }));
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.set(0, 1.56, 0);
+        group.add(scarf);
+      }
+
+      group.add(pelvis, torso, chestPlate, backpack);
+
+      // Ombreiras curvas assimétricas
+      const lPauldron = new THREE.Mesh(new THREE.SphereGeometry(0.17 * scale, 12, 12), armorMat);
+      lPauldron.scale.set(0.95, 1.15, 1.1);
+      lPauldron.position.set(-0.4 * scale, 1.47 * scale, 0);
+
+      const rPauldronMat = role === 'emile'
+        ? new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35, metalness: 0.5 })
+        : armorMat;
+      const rPauldron = new THREE.Mesh(new THREE.SphereGeometry((role === 'emile' || isHeavy ? 0.21 : 0.16) * scale, 12, 12), rPauldronMat);
+      rPauldron.scale.set(0.95, 1.2, 1.15);
+      rPauldron.position.set(0.41 * scale, 1.48 * scale, 0);
+      group.add(lPauldron, rPauldron);
+
+      // Braços cilíndricos segurando o rifle
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * scale, 0.065 * scale, 0.54 * scale, 10), armorMat);
+      lArm.position.set(-0.32 * scale, 1.25 * scale, 0.18 * scale);
+      lArm.rotation.set(-1.1, 0, -0.35);
+
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * scale, 0.065 * scale, 0.52 * scale, 10), armorMat);
+      rArm.position.set(0.32 * scale, 1.24 * scale, 0.18 * scale);
+      rArm.rotation.set(-1.15, 0, 0.25);
+      group.add(lArm, rArm);
+
+      // Capacete esculpido arredondado + Viseira curva
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.75 * scale;
+
+      const helmetShell = new THREE.Mesh(new THREE.SphereGeometry(0.195 * scale, 16, 14), armorMat);
+      helmetShell.scale.set(0.94, 1.05, 1.12);
+      headGroup.add(helmetShell);
+
+      if (role === 'emile') {
+        // Viseira EVA arredondada com detalhes de caveira do Emile
+        const evaVisor = new THREE.Mesh(new THREE.SphereGeometry(0.185 * scale, 16, 14), visorMat);
+        evaVisor.position.set(0, 0.01 * scale, 0.05 * scale);
+        headGroup.add(evaVisor);
+      } else {
+        const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * scale, 0.05 * scale, 0.28 * scale, 8).rotateX(Math.PI / 2), darkTrimMat);
+        crest.position.set(0, 0.18 * scale, -0.02 * scale);
+        const curvedVisor = new THREE.Mesh(new THREE.SphereGeometry(0.165 * scale, 14, 12, 0, Math.PI, 0, Math.PI * 0.6), visorMat);
+        curvedVisor.rotation.y = -Math.PI / 2;
+        curvedVisor.position.set(0, 0.01 * scale, 0.06 * scale);
+        headGroup.add(crest, curvedVisor);
+      }
+      group.add(headGroup);
+
+      // Arma UNSC na mão
+      const gunLen = role === 'jun' ? 1.04 : (isHeavy ? 0.9 : 0.66);
+      const gunThick = isHeavy ? 0.14 : 0.095;
+      const rifle = new THREE.Mesh(new THREE.CylinderGeometry(gunThick * 0.55, gunThick * 0.65, gunLen, 10), undersuitMat);
+      rifle.rotation.x = Math.PI / 2;
+      rifle.position.set(0.16 * scale, 1.24 * scale, 0.42 * scale);
+      group.add(rifle);
+
+      // Escudo de Energia individual do membro do Noble Team (brilha ao receber fogo de plasma)
+      const spartanShield = new THREE.Mesh(
+        new THREE.SphereGeometry(1.12 * scale, 18, 16),
+        new THREE.MeshBasicMaterial({
+          color: 0xfacc15,
+          transparent: true,
+          opacity: 0.0,
+          wireframe: true
+        })
+      );
+      spartanShield.position.y = 1.15 * scale;
+      spartanShield.name = 'spartanShield';
+      group.add(spartanShield);
+
+      return {
+        group,
+        leftLeg: group.userData.leftLeg,
+        rightLeg: group.userData.rightLeg,
+        scale
+      };
+    }
+
+    function spawnNobleTeam() {
+      const nametagsLayer = document.getElementById('nametags-layer');
+      nametagsLayer.innerHTML = '';
+
+      // Formação aberta nos flancos esquerdo e direito (mantendo corredor central livre à frente da mira do jogador)
+      const members = [
+        { name: 'CARTER', role: 'carter', color: 0x2563eb, visor: 0xf59e0b, flankX: -8.0, zOffset: -5.5 },
+        { name: 'KAT', role: 'kat', color: 0x06b6d4, visor: 0xf59e0b, flankX: 8.0, zOffset: -6.0 },
+        { name: 'JORGE', role: 'jorge', color: 0x4d7c0f, visor: 0xfacc15, flankX: -12.0, zOffset: -4.0 },
+        { name: 'EMILE', role: 'emile', color: 0x334155, visor: 0xf97316, flankX: 11.5, zOffset: -4.5 },
+        { name: 'JUN', role: 'jun', color: 0x3f6212, visor: 0x38bdf8, flankX: -14.0, zOffset: -1.0 }
+      ];
+
+      members.forEach((m, idx) => {
+        const rig = createSpartanMesh(m.color, m.visor, m.role);
+        rig.group.position.set(m.flankX, 0, player.pos.z + m.zOffset);
+        scene.add(rig.group);
+        rig.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'noble-tag';
+        tagEl.innerHTML = `<span>${m.name}</span><div class="noble-tag-arrow"></div>`;
+        nametagsLayer.appendChild(tagEl);
+
+        nobleTeam.push({
+          name: m.name,
+          mesh: rig.group,
+          leftLeg: rig.leftLeg,
+          rightLeg: rig.rightLeg,
+          scale: rig.scale,
+          tagEl,
+          flankX: m.flankX,
+          zOffset: m.zOffset,
+          shield: 100,
+          maxShield: 100,
+          shieldFlashTimer: 0,
+          lastHitTime: -10,
+          dodgeDir: 0,
+          dodgeTimer: 0,
+          fireCooldown: 0.4 + Math.random() * 0.9,
+          walkPhase: idx * 1.3
+        });
+      });
+    }
+
+    // ==================== INIMIGOS COVENANT ORGÂNICOS (ELITES, GRUNTS E JACKALS) ====================
+    // ==================== MODELAGEM PROCEDURAL (formas orgânicas + membros articulados) ====================
+    const _M=(c,r=0.4,m=0.5,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||0x000000,emissiveIntensity:e?1:0});
+    const _B=c=>new THREE.MeshBasicMaterial({color:c});
+    const _cyl=(a,b,h,mat,s=14)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),mat);
+    const _sph=(r,mat,x=1,y=1,z=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);m.scale.set(x,y,z);return m;};
+    const _cone=(r,h,mat,s=8)=>new THREE.Mesh(new THREE.ConeGeometry(r,h,s),mat);
+    const _at=(o,x,y,z,rx=0,ry=0,rz=0)=>{o.position.set(x,y,z);o.rotation.set(rx,ry,rz);return o;};
+    const _pv=(n,x,y,z)=>{const g=new THREE.Group();g.name=n;g.position.set(x,y,z);return g;};
+
+    function buildElite(o){
+      const g=new THREE.Group(),body=_pv('body',0,0,0);g.add(body);
+      const A=_M(o.armor,0.28,0.78),T=_M(o.trim,0.3,0.85),S=_M(o.skin,0.82,0.04),GL=_B(o.glow);
+      [-1,1].forEach(s=>{ // pernas digitígradas articuladas
+        const hip=_pv(s<0?'legL':'legR',s*0.2,1.04,0);body.add(hip);hip.add(_sph(0.15,A));
+        hip.add(_at(_cyl(0.15,0.1,0.56,A),0,-0.22,0.12,-0.5));
+        const kn=_pv('knee',0,-0.46,0.27);hip.add(kn);kn.add(_sph(0.11,T));
+        kn.add(_at(_cyl(0.095,0.06,0.62,S),0,-0.27,-0.12,0.62));
+        const an=_pv('ankle',0,-0.56,-0.28);kn.add(an);an.add(_sph(0.075,A));
+        an.add(_at(_cyl(0.07,0.05,0.34,A),0,-0.04,0.14,-1.1));
+        [-0.055,0.055].forEach(x=>an.add(_at(_cone(0.04,0.22,T,6),x,-0.08,0.32,1.9)));
+      });
+      body.add(_at(_sph(0.34,A,1.12,1,0.8),0,1.5,0.04,0.14));   // peitoral
+      body.add(_at(_sph(0.25,T,1,0.85,0.78),0,1.2,0.03));        // abdômen
+      body.add(_at(_sph(0.22,A,1.35,0.7,1),0,1.05,0.02));        // pélvis
+      body.add(_at(_sph(0.2,A,1.2,1.3,0.5),0,1.5,-0.27));        // placa dorsal
+      body.add(_at(_cyl(0.075,0.11,0.32,S),0,1.9,0.12,0.4));     // pescoço
+      [-1,1].forEach(s=>{
+        const sh=_pv(s<0?'armL':'armR',s*0.46,1.74,0.02);body.add(sh);
+        sh.add(_at(_sph(0.2,A,1,0.75,1),0,0.04,0));
+        sh.add(_at(_cone(0.07,0.3,T,6),s*0.12,0.2,0,0,0,-s*0.6));
+        sh.add(_at(_cyl(0.07,0.055,0.38,S),0,-0.2,0.02));
+        const el=_pv('elbow',0,-0.4,0.02);sh.add(el);el.rotation.x=-0.7;el.add(_sph(0.065,T));
+        el.add(_at(_cyl(0.065,0.05,0.36,A),0,-0.18,0.04));
+        const hd=_pv('hand',0,-0.38,0.04);el.add(hd);hd.add(_sph(0.07,S,1,0.9,1.2));
+        if(s>0){
+          if(o.sword){
+            hd.add(_at(_cyl(0.045,0.055,0.3,_M(0x263449,0.22,0.85),8),0,0,0.04,Math.PI/2));
+            [-1,1].forEach(k=>hd.add(_at(_cone(0.065,1.15,_B(0x8be9ff),7),k*0.11,0,0.8,Math.PI/2,0,-k*0.12)));
+          }else{
+            hd.add(_at(_cyl(0.06,0.08,0.52,_M(0x6d28d9,0.3,0.4,0x581c87)),0,0,0.2,Math.PI/2));
+            hd.add(_at(_cyl(0.03,0.03,0.4,_B(0x38bdf8),8),0,0.02,0.22,Math.PI/2));
+          }
+        }
+      });
+      const hd=_pv('head',0,2.06,0.2);body.add(hd);hd.rotation.x=0.3;
+      hd.add(_sph(0.15,A,0.9,0.85,1.5));hd.add(_at(_sph(0.1,S,0.8,0.6,1.1),0,-0.07,0.2));
+      [-1,1].forEach(s=>{
+        hd.add(_at(_sph(0.04,GL,1.2,0.7,1),s*0.08,0.04,0.2));
+        const md=_pv(s<0?'mandL':'mandR',s*0.07,-0.1,0.3);hd.add(md);md.add(_at(_cone(0.035,0.3,T,6),0,0,0.1,Math.PI/2+0.2));
+      });
+      hd.add(_at(_cone(0.07,0.3,T,6),0,0.08,-0.22,-1.7));
+      const sg=new THREE.SphereGeometry(1.22,18,16),sb=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:o.glow,transparent:true,opacity:0.11}));
+      sb.add(new THREE.LineSegments(new THREE.EdgesGeometry(sg,18),new THREE.LineBasicMaterial({color:0x7dd3fc,transparent:true,opacity:0.32})));
+      sb.position.y=1.28;sb.name='eliteShield';g.add(sb);
+      g.scale.setScalar(o.scale||1);return g;
+    }
+
+    function buildJackal(){
+      const g=new THREE.Group(),body=_pv('body',0,0,0);g.add(body);
+      const A=_M(0x6d28d9,0.38,0.62),S=_M(0x8a7f78,0.75,0.02),D=_M(0x3f3a36,0.8,0.1);
+      [-1,1].forEach(s=>{
+        const hip=_pv(s<0?'legL':'legR',s*0.15,0.94,0);body.add(hip);
+        hip.add(_at(_cyl(0.075,0.05,0.5,S),0,-0.2,0.1,-0.5));
+        const kn=_pv('knee',0,-0.4,0.24);hip.add(kn);kn.add(_at(_cyl(0.05,0.035,0.55,S),0,-0.25,-0.12,0.6));
+        const an=_pv('ankle',0,-0.5,-0.25);kn.add(an);an.add(_at(_cyl(0.04,0.03,0.3,D,8),0,-0.03,0.12,-1.1));
+        [-0.04,0,0.04].forEach(x=>an.add(_at(_cone(0.022,0.16,D,5),x,-0.08,0.26,1.9)));
+      });
+      body.add(_at(_sph(0.2,A,0.95,1.2,0.85),0,1.2,0.04,0.35));body.add(_at(_sph(0.15,D,1,0.9,1),0,0.98,0));
+      body.add(_at(_cyl(0.05,0.08,0.4,S,10),0,1.55,0.28,0.9));
+      const hd=_pv('head',0,1.68,0.5);body.add(hd);hd.add(_sph(0.1,S,0.85,0.85,1.2));
+      hd.add(_at(_cone(0.07,0.34,D,8),0,-0.02,0.28,Math.PI/2+0.15));hd.add(_at(_cone(0.04,0.24,A,6),0,0.12,-0.1,-1.8));
+      [-1,1].forEach(s=>hd.add(_at(_sph(0.028,_B(0xfde047)),s*0.07,0.03,0.16)));
+      const aL=_pv('armL',-0.26,1.34,0.1);body.add(aL);aL.add(_at(_cyl(0.04,0.035,0.4,S,8),0,-0.18,0.08,-0.4));
+      const aR=_pv('armR',0.26,1.34,0.1);body.add(aR);aR.add(_at(_cyl(0.04,0.035,0.4,S,8),0,-0.18,0.1,-0.6));
+      aR.add(_at(_cyl(0.04,0.055,0.3,_M(0x6d28d9,0.3,0.4,0x581c87),8),0,-0.34,0.3,Math.PI/2));
+      const sg=new THREE.CircleGeometry(0.7,6),sh=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.54,side:THREE.DoubleSide}));
+      sh.add(new THREE.LineLoop(new THREE.EdgesGeometry(sg),new THREE.LineBasicMaterial({color:0xe0f2fe})));
+      sh.position.set(-0.34,1.16,0.48);sh.name='jackalShield';g.add(sh);
+      return g;
+    }
+
+    function buildGrunt(su){
+      const g=new THREE.Group(),body=_pv('body',0,0,0);g.add(body);
+      const SK=_M(su?0x7a5646:0x6b5b52,0.8,0.02),AR=_M(su?0xb91c1c:0xea580c,0.34,0.55),TK=_M(0xcbd5e1,0.3,0.75),DK=_M(0x262626,0.6,0.5);
+      [-1,1].forEach(s=>{
+        const hip=_pv(s<0?'legL':'legR',s*0.13,0.46,0);body.add(hip);
+        hip.add(_at(_cyl(0.085,0.07,0.42,SK),0,-0.2,0.02));hip.add(_at(_sph(0.09,DK,1,0.6,1.7),0,-0.43,0.07));
+        body.add(_at(_cyl(0.1,0.1,0.58,TK,12),s*0.14,0.96,-0.3,-0.18));   // tanques de metano
+        body.add(_at(_sph(0.1,TK,1,0.6,1),s*0.14,1.24,-0.35,-0.18));
+        body.add(_at(_cyl(0.105,0.105,0.05,DK,12),s*0.14,0.95,-0.3,-0.18));
+      });
+      body.add(_at(_sph(0.3,SK,1.05,1.15,0.95),0,0.74,0.02));body.add(_at(_sph(0.27,AR,1.08,0.9,0.7),0,0.8,0.1));
+      const hd=_pv('head',0,1.15,0.16);body.add(hd);hd.add(_sph(0.17,SK,1.05,1,1.05));hd.add(_at(_sph(0.12,AR,1,0.7,1.1),0,0.07,-0.02));
+      hd.add(_at(_cyl(0.06,0.09,0.2,DK,10),0,-0.07,0.16,Math.PI/2));
+      [-1,1].forEach(s=>{hd.add(_at(_cyl(0.045,0.045,0.12,DK,8),s*0.13,-0.06,0.1,0,0,Math.PI/2));hd.add(_at(_sph(0.03,_B(su?0xfb923c:0xfde047)),s*0.07,0.03,0.15));});
+      [-1,1].forEach(s=>{
+        const ar=_pv(s<0?'armL':'armR',s*0.3,0.92,0.04);body.add(ar);ar.add(_at(_cyl(0.055,0.045,0.44,SK),0,-0.2,0.06,-0.3));
+        const hn=_pv('hand',0,-0.42,0.14);ar.add(hn);hn.add(_sph(0.06,SK));
+        if(su){ // 1 granada de plasma brilhante em cada mão, braços erguidos
+          ar.rotation.x=-2.3;
+          const gl=_sph(0.085,_B(0x38bdf8));gl.name='sgGlow';gl.position.set(0,0.02,0.07);hn.add(gl);
+          window._haloTex=window._haloTex||softTex(1);
+          const ha=new THREE.Sprite(new THREE.SpriteMaterial({map:window._haloTex,color:0x7dd3fc,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+          ha.name='sgHalo';ha.position.set(0,0.02,0.07);hn.add(ha);
+        }else if(s>0) hn.add(_at(_cyl(0.045,0.06,0.3,_M(0x6d28d9,0.3,0.4,0x581c87),10),0,0,0.12,Math.PI/2));
+      });
+      return g;
+    }
+
+    const ELITE_STYLES={
+      elite:{armor:0x1d4ed8,trim:0x172554,skin:0x1e1b4b,glow:0x38bdf8},
+      sword_elite:{armor:0xd1dae6,trim:0x1e40af,skin:0x1e1b4b,glow:0x7dd3fc,sword:true},
+      red_elite:{armor:0x9f1d1d,trim:0xd4a017,skin:0x2a1218,glow:0xfb923c,sword:true,scale:1.12},
+      zealot:{armor:0xe5e7eb,trim:0xd4a017,skin:0x2a2340,glow:0xfde68a,sword:true,scale:1.06},
+      general:{armor:0x25202e,trim:0xfbbf24,skin:0x2a2340,glow:0xf59e0b,scale:1.18}
+    };
+    function createCovenantMesh(type){
+      if(ELITE_STYLES[type]) return buildElite(ELITE_STYLES[type]);
+      if(type==='jackal') return buildJackal();
+      return buildGrunt(type==='suicide_grunt');
+    }
+
+    // ---------- Animação procedural (caminhada, balanço, mandíbulas) ----------
+    function animateRig(en,dt,sp,t){
+      const m=en.mesh,r=en.rig||(en.rig={});
+      if(!('body' in r)){['legL','legR','body','armL','armR','mandL','mandR','head'].forEach(n=>r[n]=m.getObjectByName(n)||null);r.kL=r.legL&&r.legL.getObjectByName('knee');r.kR=r.legR&&r.legR.getObjectByName('knee');}
+      const k=Math.min(sp,1),ph=(en.phase=(en.phase||Math.random()*6)+dt*(1.5+sp*7.5)),sw=Math.sin(ph)*0.8*Math.min(sp,1.2);
+      if(r.legL){r.legL.rotation.x=sw;r.legR.rotation.x=-sw;if(r.kL)r.kL.rotation.x=Math.max(0,-Math.sin(ph))*0.7*k;if(r.kR)r.kR.rotation.x=Math.max(0,Math.sin(ph))*0.7*k;}
+      if(r.body){r.body.position.y=Math.abs(Math.cos(ph))*0.07*k+Math.sin(t*1.7)*0.012;r.body.rotation.z=Math.sin(ph)*0.035*k;}
+      if(!en.noArms&&!(en.windup>0)){if(r.armL)r.armL.rotation.x=-sw*0.7;if(r.armR&&!en.sword)r.armR.rotation.x=sw*0.35;}
+      if(r.mandL){const o=0.2+Math.sin(t*2.4+en.phase*0.2)*0.1;r.mandL.rotation.z=o;r.mandR.rotation.z=-o;}
+      if(r.head)r.head.rotation.y=Math.sin(t*0.9+en.phase*0.05)*0.12;
+    }
+
+    // ---------- Movimento com colisão deslizante + anti-travamento (correção do Elite do Relay) ----------
+    function unstickEnemy(p,r){for(let i=0;i<colliders.length;i++){const c=colliders[i],dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),m=r+c.r+0.04;if(d<m){if(d<0.001)p.x=c.x+m;else{p.x=c.x+dx/d*m;p.z=c.z+dz/d*m;}}}}
+    function stepEnemy(en,vx,vz,r,dt){
+      const p=en.mesh.position;unstickEnemy(p,r);
+      const nx=p.x+vx*dt,nz=p.z+vz*dt;let ok=true;
+      if(!checkCollision(nx,nz,r)){p.x=nx;p.z=nz;}else if(!checkCollision(nx,p.z,r))p.x=nx;else if(!checkCollision(p.x,nz,r))p.z=nz;else ok=false;
+      p.x=Math.max(-44,Math.min(44,p.x));return ok;
+    }
+    function updateSwordElite(en,dt,dist,fwd,side,t){
+      const p=en.mesh.position,rr=0.7*(en.scale||1);
+      if(!en.rig)animateRig(en,0,0,t);
+      const r=en.rig;en.swordAttackCooldown-=dt;
+      if(en.windup>0){ // golpe: levanta a lâmina, avança e desce
+        en.windup-=dt;const k=1-Math.max(0,en.windup)/0.45;
+        if(r.armR)r.armR.rotation.x=k<0.5?-2.4*(k/0.5):-2.4+3.3*((k-0.5)/0.5);
+        if(r.body)r.body.rotation.x=0.25*k;
+        stepEnemy(en,fwd.x*6.5,fwd.z*6.5,rr,dt);
+        if(en.windup<=0){en.swordAttackCooldown=1.0;if(p.distanceTo(player.pos)<3.3&&t-(player.lastBladeHit||-9)>0.9){player.lastBladeHit=t;damagePlayer(150,'Energy Sword de Elite');hitstop(0.09);}spawnImpactParticles(p.clone().add(fwd.clone().multiplyScalar(1.6)).add(new THREE.Vector3(0,1.1,0)),0x8be9ff,8);}
+        return;
+      }
+      if(r.body)r.body.rotation.x*=0.85;
+      const sp=dist>16?5.6:(dist>5?4.5:3.0),wv=en.flankSide*Math.sin(t*1.4+p.x)*1.3;
+      const moved=dist>2.2?stepEnemy(en,fwd.x*sp+side.x*wv,fwd.z*sp+side.z*wv,rr,dt):true;
+      if(!moved){en.stuckT=(en.stuckT||0)+dt;if(en.stuckT>0.2){en.flankSide*=-1;en.detour=0.8;en.stuckT=0;}}else en.stuckT=0;
+      if(en.detour>0){en.detour-=dt;stepEnemy(en,side.x*en.flankSide*5.5,side.z*en.flankSide*5.5,rr,dt);}
+      if(dist<3.0&&en.swordAttackCooldown<=0){en.windup=0.45;playSound('sword_hum');}
+      else if(r.armR)r.armR.rotation.x+=(-0.5-r.armR.rotation.x)*Math.min(1,dt*8);
+      animateRig(en,dt,moved?Math.min(1,sp/4.5):0.15,t);
+    }
+
+    // ---------- Grunt suicida: corre em linha reta, brilha, apita e detona ----------
+    function beepWarn(f){try{if(!audioCtx)return;const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+0.1);}catch(e){}}
+    function updateSuicideGrunt(en,dt,dist,fwd,t){
+      if(!en.glows){en.glows=[];en.halos=[];en.mesh.traverse(o=>{if(o.name==='sgGlow')en.glows.push(o);if(o.name==='sgHalo')en.halos.push(o);});}
+      const near=Math.max(0,Math.min(1,1-dist/32)),pulse=0.5+0.5*Math.sin(t*(9+near*34));
+      en.beepT=(en.beepT===undefined?0.2:en.beepT)-dt;
+      if(en.beepT<=0){en.beepT=0.1+dist/40;beepWarn(560+near*900);}
+      en.glows.forEach(o=>o.material.color.setRGB(0.25+0.75*pulse,0.8+0.2*pulse,1));
+      en.halos.forEach(o=>{const k=(0.55+0.5*pulse)*(1+near*0.9);o.scale.set(k,k,1);});
+      const moved=stepEnemy(en,fwd.x*5.6,fwd.z*5.6,0.45,dt);
+      en.stuckT=moved?0:(en.stuckT||0)+dt;
+      animateRig(en,dt,1.25,t);
+      if(dist<2.6||en.stuckT>1.0)detonateGrunt(en);
+    }
+    function detonateGrunt(en){
+      if(en.detonated)return;en.detonated=true;
+      const p=en.mesh.position.clone(),c=p.clone().add(new THREE.Vector3(0,0.8,0));
+      playSound('explosion');spawnImpactParticles(c,0x38bdf8,34);spawnImpactParticles(c,0xe0f2fe,14);
+      const dp=player.pos.distanceTo(p);if(dp<5.5)damagePlayer(Math.round(40+110*(1-dp/5.5)),'Granadas de plasma de Grunt suicida');
+      nobleTeam.forEach(a=>{if(a.mesh.position.distanceTo(p)<5){a.shield=Math.max(0,a.shield-70);a.shieldFlashTimer=0.3;a.lastHitTime=clock.getElapsedTime();}});
+      [...enemies].forEach(e=>{if(e!==en&&e.mesh.position.distanceTo(p)<3.5)damageEnemy(e,45,true,false);});
+      en.hp=0;en.shield=0;damageEnemy(en,1,false,false);
+    }
+
+    function spawnCovenantEnemy(type, x, z) {
+      const mesh = createCovenantMesh(type);
+      mesh.position.set(x, 0, z);
+      mesh.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+      scene.add(mesh);
+      const red = type === 'red_elite', zeal = type === 'zealot', sword = type === 'sword_elite' || red || zeal, gen = type === 'general', elite = type === 'elite' || sword || gen, jackal = type === 'jackal';
+      enemies.push({
+        type: gen ? 'elite' : type, mesh, elite, sword, general: gen, scale: red ? 1.12 : (zeal ? 1.06 : (gen ? 1.18 : 1)), noArms: type === 'suicide_grunt',
+        hp: gen ? 330 : red ? 420 : (zeal ? 260 : (sword ? 145 : (elite ? 115 : (jackal ? 60 : 45)))),
+        shield: gen ? 300 : red ? 320 : (zeal ? 240 : (sword ? 110 : (elite ? 90 : (jackal ? 75 : 0)))),
+        shieldFlashTimer: 0,
+        fireCooldown: 0.7 + Math.random() * 1.2,
+        strafeDir: Math.random() < 0.5 ? -1 : 1,
+        dodgeTimer: 0.5 + Math.random() * 0.9,
+        flankSide: Math.random() < 0.5 ? -1 : 1,
+        swordAttackCooldown: 0.8, windup: 0, detour: 0
+      });
+      updateEnemyCounterHUD();
+    }
+
+    // ---------- Setores: 3 ondas cada (1 onda extra de reforços por setor) ----------
+    const SECTOR_WAVES = {
+      1: { banners: ['SETOR 1: VALE DA TEMPESTADE • PATRULHA COVENANT', 'SETOR 1 • REFORÇOS COVENANT A CAMINHO!', 'SETOR 1 • ÚLTIMA INVESTIDA — JACKALS E ELITE!'],
+        waves: [
+          [['grunt',-4.5,25],['grunt',4.2,23],['grunt',0.2,20],['elite',6.2,17]],
+          [['grunt',-3.5,12],['grunt',3.5,11],['jackal',0,9],['elite',-6.5,7]],
+          [['jackal',-5,14],['jackal',5,13],['grunt',-1.5,10],['grunt',2.5,9],['elite',0,5]] ] },
+      2: { banners: ['CHECKPOINT ALPHA • SETOR 2: DESFILADEIRO ROCHOSO', 'CHECKPOINT ALPHA • CONTRA-ATAQUE DE ELITES!', 'CHECKPOINT ALPHA • ELITE DE ESPADA NO FLANCO!'],
+        waves: [
+          [['jackal',-4.8,-10],['jackal',4.6,-12],['grunt',-2,-16],['grunt',2.5,-18],['elite',7.4,-21]],
+          [['jackal',-3.5,-24],['grunt',-6,-26],['grunt',5.8,-26],['grunt',0.5,-28],['elite',-7.4,-30],['elite',7.6,-31]],
+          [['sword_elite',-8,-30],['jackal',4,-27],['jackal',-4,-33],['grunt',2,-34],['grunt',-2.5,-35]] ] },
+      3: { banners: ['CHECKPOINT BRAVO • SETOR 3: GUARDA DO RELAY DE VISEGRAD', 'CHECKPOINT BRAVO • GUARDA DE ELITE DO TERMINAL!', 'CHECKPOINT BRAVO • SUICIDAS, ELITE VERMELHO E GENERAL!'],
+        waves: [
+          [['jackal',-5.5,-50],['jackal',5.5,-52],['grunt',-3,-56],['grunt',3.2,-58],['elite',-7.6,-62]],
+          [['jackal',0,-66],['jackal',-6,-70],['grunt',-4.5,-68],['grunt',4.5,-68],['elite',-7.4,-73],['zealot',7.4,-73]],
+          [['red_elite',0,-74],['suicide_grunt',-5,-62],['suicide_grunt',0.5,-64],['suicide_grunt',5,-62],['general',-8,-70],['jackal',7,-70]] ] }
+    };
+    function spawnSectorWave(stage, wave) {
+      missionStage = stage; sectorWave = wave;
+      document.getElementById('objective-banner').textContent = SECTOR_WAVES[stage].banners[wave - 1];
+      if (!(stage === 1 && wave === 1)) { callPhantom(stage, wave); return; }
+      SECTOR_WAVES[stage].waves[wave - 1].forEach(a => spawnCovenantEnemy(a[0], a[1], a[2]));
+      updateEnemyCounterHUD();
+    }
+    function spawnCovenantSector1(w = 1) { spawnSectorWave(1, w); }
+    function spawnCovenantSector2(w = 1) { spawnSectorWave(2, w); }
+    function spawnCovenantSector3(w = 1) { spawnSectorWave(3, w); }
+    function advanceWave() {
+      const tok = window._waveTok, st = missionStage, w = sectorWave, banner = document.getElementById('objective-banner');
+      if (st === 3 && w >= 3) {
+        relayHoldUntil = relayHoldUntil || clock.getElapsedTime() + 11;
+        if (!relayReady) banner.textContent = 'SETOR 3 CONTIDO • SEGURE A POSIÇÃO — RELAY SENDO LIBERADO...';
+        return;
+      }
+      banner.textContent = w >= 3 ? 'SETOR LIMPO • AVANCE — NOVO CONTATO À FRENTE' : 'CONTATO LIMPO • PREPARE-SE PARA REFORÇOS...';
+      setTimeout(() => {
+        if (tok !== window._waveTok || !gameActive || enemies.length > 0 || phantomJob) return;
+        if (w < 3) spawnSectorWave(st, w + 1); else spawnSectorWave(st + 1, 1);
+      }, w >= 3 ? 1200 : 2600);
+    }
+    function updateHold(t) { // tempo de contenção antes de liberar o Relay
+      if (!relayHoldUntil || relayReady) return;
+      const left = Math.ceil(relayHoldUntil - t), banner = document.getElementById('objective-banner');
+      if (left <= 0) { relayReady = true; banner.textContent = 'RELAY LIBERADO • APROXIME-SE E TOQUE EM [USAR]'; playSound('shield_recharge'); return; }
+      if (left <= 5 && !window._holdSpawned && !phantomJob) {
+        window._holdSpawned = true; banner.textContent = 'ÚLTIMO CONTATO — SEGURE A POSIÇÃO!'; playSound('shield_recharge');
+        launchPhantom([{t:'jackal',x:-6,z:-72},{t:'jackal',x:6,z:-72},{t:'grunt',x:0,z:-70}]);
+        return;
+      }
+      if (enemies.length === 0 && left !== window._lastLeft) { window._lastLeft = left; banner.textContent = 'SEGURE A POSIÇÃO • RELAY LIBERA EM ' + left + 's'; }
+    }
+
+    function updateEnemyCounterHUD() {
+      const el = document.getElementById('enemy-counter');
+      if (el) el.textContent = String(enemies.length).padStart(2, '0');
+    }
+
+    // ==================== RIFLE DE PLASMA CAÍDO NO CHÃO (SEM ÍCONES FLUTUANTES) ====================
+    function spawnDroppedPlasmaRifle(pos) {
+      const group = new THREE.Group();
+      const purpleMat = new THREE.MeshStandardMaterial({
+        color: 0x7e22ce,
+        emissive: 0x581c87,
+        emissiveIntensity: 0.85,
+        metalness: 0.72,
+        roughness: 0.25
+      });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.62, 10), purpleMat);
+      upper.rotation.x = Math.PI / 2;
+      upper.scale.set(1.2, 0.7, 1);
+      upper.position.y = 0.06;
+
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.58, 10), purpleMat);
+      lower.rotation.x = Math.PI / 2;
+      lower.scale.set(1.15, 0.68, 1);
+      lower.position.y = -0.05;
+
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 8), glowMat);
+      core.rotation.x = Math.PI / 2;
+
+      group.add(upper, lower, core);
+      group.position.set(pos.x, 0.14, pos.z);
+      group.rotation.set(0.15, Math.random() * Math.PI, Math.PI * 0.35);
+      scene.add(group);
+
+      droppedWeapons.push({
+        type: 'plasma_rifle',
+        mesh: group,
+        battery: 100
+      });
+    }
+
+    function spawnDroppedEnergySword(pos) {
+      const group=new THREE.Group();
+      const metal=new THREE.MeshStandardMaterial({color:0x334155,metalness:0.9,roughness:0.2});
+      const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,0.42,8),metal); grip.rotation.x=Math.PI/2; group.add(grip);
+      [-1,1].forEach(side=>{const blade=new THREE.Mesh(new THREE.ConeGeometry(0.075,1.25,8),new THREE.MeshBasicMaterial({color:0x67e8f9}));blade.position.set(side*0.14,0,0.72);blade.rotation.x=Math.PI/2;blade.rotation.z=side*-0.12;group.add(blade);});
+      group.position.set(pos.x,0.18,pos.z); group.rotation.set(0.12,Math.random()*Math.PI,Math.PI/2); scene.add(group);
+      droppedWeapons.push({type:'energy_sword',mesh:group,battery:100});
+    }
+
+    // ==================== ARMAS, TIROS, GRANADAS E SOCO DO JOGADOR ====================
+    function buildAmmoPips() {
+      const container = document.getElementById('ammo-pips');
+      container.innerHTML = '';
+      const w = getCurrentWeapon();
+      const count = w.isPlasma ? 16 : w.maxMag;
+      for (let i = 0; i < count; i++) {
+        const pip = document.createElement('div');
+        pip.className = w.isPlasma ? 'ammo-pip plasma' : 'ammo-pip';
+        container.appendChild(pip);
+      }
+    }
+
+    function updateWeaponHUD() {
+      const curKey = getCurrentWeaponKey();
+      const cur = getCurrentWeapon();
+      const nextSlot = (player.activeSlot + 1) % player.inventory.length;
+      const secKey = player.inventory[nextSlot];
+      const sec = player.weapons[secKey];
+
+      const primaryCard = document.getElementById('weapon-primary-card');
+      primaryCard.classList.toggle('plasma-theme', cur.isPlasma);
+
+      document.getElementById('ammo-mag').textContent = cur.isPlasma ? `${cur.mag}%` : String(cur.mag).padStart(2, '0');
+      document.getElementById('ammo-mag').className = cur.isPlasma
+        ? 'text-2xl font-bold text-purple-300 leading-none'
+        : 'text-2xl font-bold text-sky-300 leading-none';
+
+      document.getElementById('ammo-reserve').textContent = cur.isPlasma ? 'BATERIA' : `/ ${cur.reserve}`;
+      document.getElementById('weapon-name').textContent = cur.name;
+      document.getElementById('secondary-weapon-name').textContent = sec.name;
+
+      const getWeaponSVG = (k) => {
+        if (k === 'energy_sword') return '<svg viewBox="0 0 64 24" class="w-full h-full text-sky-300" fill="currentColor"><path d="M2 11h14l2-2c12-1 28-4 44-8-8 6-22 10-36 11 14 1 28 5 36 11-16-4-32-7-44-8l-2-2H2z"/></svg>';
+        if (k === 'plasma_rifle') {
+          return `<svg viewBox="0 0 64 24" class="w-full h-full text-purple-300" fill="currentColor"><path d="M8 7c14-4 32-3 46 3-8 2-18 2-28 2 10 1 20 1 28 3-14 6-32 7-46 3 4-3 4-8 0-11z"/></svg>`;
+        }
+        if (k === 'plasma_pistol') return '<svg viewBox="0 0 36 22" class="w-full h-full text-purple-300" fill="currentColor"><path d="M3 6c8-3 18-2 27 2l3 1-3 2-8 1-2 8h-6l1-8-9-1z"/></svg>';
+        if (k === 'needler') return '<svg viewBox="0 0 36 22" class="w-full h-full text-pink-300" fill="currentColor"><path d="M2 8h8l2-3h12l3 3h7v5h-9l-2 2h-3l-1 6h-5l1-6H8l-2-3H2z"/></svg>';
+        if (k === 'magnum') {
+          return `<svg viewBox="0 0 36 22" class="w-full h-full text-sky-300" fill="currentColor"><path d="M4 5h24v5h-9l-2 9H9l2-9H4V5z"/></svg>`;
+        }
+        return `<svg viewBox="0 0 64 24" class="w-full h-full text-sky-300" fill="currentColor"><path d="M2 12h12l4-4h24l4 3h14v3H48l-3 3h-9l-2 5h-6l1-5H17l-4 3H4v-5l-2-1z"/></svg>`;
+      };
+
+      document.getElementById('primary-weapon-icon').innerHTML = getWeaponSVG(curKey);
+      document.getElementById('secondary-weapon-icon').innerHTML = getWeaponSVG(secKey);
+
+      const pips = document.querySelectorAll('#ammo-pips .ammo-pip');
+      const activePips = cur.isPlasma ? Math.ceil((cur.mag / 100) * pips.length) : cur.mag;
+      pips.forEach((p, idx) => {
+        if (idx < activePips) p.classList.remove('spent');
+        else p.classList.add('spent');
+      });
+
+      updateWeaponModelVisibility();
+      updateWeaponScreenTexture();
+    }
+
+    function switchWeapon() {
+      if (player.reloading) return;
+      player.activeSlot = (player.activeSlot + 1) % player.inventory.length;
+      buildAmmoPips();
+      updateWeaponHUD();
+      playSound('reload');
+      const cur = getCurrentWeapon();
+      showWeaponToast(`ARMA EQUIPADA: ${cur.name}`, cur.isPlasma ? 'purple' : 'sky');
+    }
+
+    function reloadWeapon() {
+      const w = getCurrentWeapon();
+      if (w.isPlasma) return;
+      if (player.reloading || w.mag === w.maxMag || w.reserve <= 0) return;
+
+      player.reloading = true;
+      player.reloadEndTime = clock.getElapsedTime() + 1.15;
+      playSound('reload');
+      document.getElementById('weapon-name').textContent = 'RECARREGANDO...';
+    }
+
+    function firePlayerWeapon() {
+      if (performance.now() < (player.alUntil || 0)) return;
+      const now = clock.getElapsedTime();
+      const curKey = getCurrentWeaponKey();
+      const w = getCurrentWeapon();
+
+      if (curKey === 'energy_sword') { if (now - player.lastShotTime < 0.6) return; player.lastShotTime = now; performMelee(); return; }
+      if (curKey === 'plasma_pistol' && !window._pgo) { if (!player.charging && now - player.lastShotTime >= w.fireRate && w.mag > 0) { player.charging = true; player.chargeStart = now; sfxTone(260, 1100, 1.1, 'sawtooth', 0.035); } return; }
+      if (player.reloading) return;
+      if (now - player.lastShotTime < w.fireRate) return;
+
+      if (w.mag <= 0) {
+        if (w.isPlasma) {
+          player.inventory = player.inventory.filter(k => k !== curKey);
+          player.activeSlot = 0;
+          buildAmmoPips();
+          updateWeaponHUD();
+          showWeaponToast('BATERIA DO RIFLE DE PLASMA ESGOTADA', 'sky');
+        } else {
+          reloadWeapon();
+        }
+        return;
+      }
+
+      player.lastShotTime = now;
+      w.mag = Math.max(0, w.mag - (w.isPlasma ? 2 : 1));
+      updateWeaponHUD();
+
+      if (w.isPlasma) {
+        playSound('plasma_shot');
+        muzzleLight.color.setHex(0x38bdf8);
+        muzzleFlashMesh.material.color.setHex(0x7dd3fc);
+      } else {
+        if (curKey === 'needler') sfxTone(1900, 700, 0.07, 'triangle', 0.05); else playSound(curKey === 'ar' ? 'ar_shot' : 'magnum_shot');
+        muzzleLight.color.setHex(0xffaa33);
+        muzzleFlashMesh.material.color.setHex(0xffd166);
+      }
+
+      muzzleLight.intensity = 4.6;
+      muzzleFlashMesh.material.opacity = 0.95;
+      muzzleFlashMesh.rotation.z = Math.random() * Math.PI * 2;
+      player.recoilOffset = curKey === 'magnum' ? 0.095 : 0.05;
+
+      const ring = document.getElementById('reticle-ring');
+      ring.style.transform = 'scale(1.32)';
+      setTimeout(() => { ring.style.transform = 'scale(1)'; }, 75);
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+      let hitPoint = raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(95));
+      let hitEnemy = null;
+      let hitJackalShield = false;
+      let closestDist = 95;
+
+      enemies.forEach(en => {
+        const enemyCenter = en.mesh.position.clone().add(new THREE.Vector3(0, en.elite ? 1.25 * (en.scale || 1) : 0.85, 0));
+        const toEnemy = enemyCenter.clone().sub(raycaster.ray.origin);
+        const proj = toEnemy.dot(raycaster.ray.direction);
+        if (proj > 0 && proj < closestDist) {
+          const perpDist = enemyCenter.distanceTo(raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(proj)));
+          const hitRadius = en.elite ? 0.82 * (en.scale || 1) : (en.type === 'jackal' ? 0.72 : 0.62);
+          if (perpDist <= hitRadius) {
+            closestDist = proj;
+            hitEnemy = en;
+            hitPoint = enemyCenter;
+
+            if (en.type === 'jackal' && en.shield > 0) {
+              const enemyForward = new THREE.Vector3(0, 0, 1).applyQuaternion(en.mesh.quaternion);
+              const shotFromFront = raycaster.ray.direction.dot(enemyForward) < -0.35;
+              hitJackalShield = shotFromFront && !(en.shieldOpen > 0);
+            }
+          }
+        }
+      });
+
+      if (!hitEnemy) { const o = raycaster.ray.origin, dr = raycaster.ray.direction; if (dr.y < -0.02) { const tg = -o.y / dr.y; if (tg > 0 && tg < 95) { hitPoint = o.clone().addScaledVector(dr, tg); (w.isPlasma ? addScorch : addDecal)(hitPoint); } } }
+      const muzzleWorld = new THREE.Vector3();
+      muzzleFlashMesh.getWorldPosition(muzzleWorld);
+      spawnTracer(muzzleWorld, hitPoint, window._oc ? 0x86efac : (curKey === 'needler' ? 0xf472b6 : (w.isPlasma ? 0x38bdf8 : 0xffd166)));
+      spawnImpactParticles(hitPoint, hitEnemy ? (curKey === 'needler' ? 0xf472b6 : (w.isPlasma ? 0xa855f7 : 0x38bdf8)) : 0xfacc15, hitEnemy ? (window._oc ? 14 : 5) : 9);
+
+      if (hitEnemy) {
+        if (hitJackalShield) {
+          const shieldDmg = window._oc ? 999 : (w.isPlasma ? w.damage * 2.2 : w.damage * 0.45);
+          hitEnemy.shield = Math.max(0, hitEnemy.shield - shieldDmg);
+          hitEnemy.shieldFlashTimer = 0.25;
+          triggerHitmarker(hitEnemy.shield === 0);
+          if (hitEnemy.shield === 0) {
+            const js = hitEnemy.mesh.getObjectByName('jackalShield');
+            if (js) js.visible = false;
+          }
+        } else {
+          if (window._oc && hitEnemy.shield > 0) hitEnemy.shield = 0.01;
+          damageEnemy(hitEnemy, window._oc ? 50 : w.damage, w.isPlasma);
+          if (curKey === 'needler') stickNeedle(hitEnemy);
+        }
+      }
+
+      if (w.mag === 0 && !w.isPlasma && w.reserve > 0) {
+        setTimeout(reloadWeapon, 180);
+      }
+    }
+
+    function performMelee() {
+      if (player.meleeAnim > 0) return;
+      const sw = getCurrentWeaponKey() === 'energy_sword';
+      player.meleeAnim = sw ? 0.42 : 0.3; player.swingId = (player.swingId || 0) + 1;
+      playSound(sw ? 'sword_hum' : 'melee'); cooldownBtn('btn-melee', player.meleeAnim + (sw ? 0.2 : 0));
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      if (sw) { // lunge curto para frente (respeita colisão) e gasto de bateria
+        const lx = player.pos.x + forward.x * 2.2, lz = player.pos.z + forward.z * 2.2;
+        if (!checkCollision(lx, lz, 0.65)) { player.pos.x = THREE.MathUtils.clamp(lx, -48, 48); player.pos.z = THREE.MathUtils.clamp(lz, -88, 66); }
+        const w = player.weapons.energy_sword; w.mag = Math.max(0, w.mag - 3); updateWeaponHUD(); if (w.mag <= 0) setTimeout(dropSword, 450);
+      }
+      let hit = false;
+      enemies.slice().forEach(en => {
+        if (en._swing === player.swingId) return; // anti-double-hit: 1 acerto por golpe
+        const toEn = en.mesh.position.clone().sub(player.pos); toEn.y = 0;
+        const dist = toEn.length();
+        if (dist < (sw ? 4.0 : 3.2) && toEn.normalize().dot(forward) > 0.42) {
+          en._swing = player.swingId; hit = true;
+          if (en.type === 'jackal' && en.shield > 0) { en.shield = 0; const js = en.mesh.getObjectByName('jackalShield'); if (js) js.visible = false; }
+          let dm = sw ? 260 : 95;
+          if (!sw) { if (en.shield > 0) { en.shield = 0; en.shieldFlashTimer = 0.3; sfxBreak(); const es = en.mesh.getObjectByName('eliteShield'); if (es) es.visible = false; dm = 30; } else if (en.hp <= 140) dm = 9999; }
+          damageEnemy(en, dm, true);
+          spawnImpactParticles(en.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0x38bdf8, 10);
+        }
+      });
+      if (hit && sw) hitstop(0.08);
+    }
+
+    function throwGrenade() {
+      if (player.grenades <= 0 || performance.now() < (player.nextNade || 0)) return;
+      player.nextNade = performance.now() + 1100; cooldownBtn('btn-grenade', 1.1);
+      player.grenades--;
+      updateGrenadeHUD();
+
+      const dir = new THREE.Vector3(0, 0.22, -1).applyQuaternion(camera.quaternion).normalize();
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 10, 10),
+        player.grenadeType === 'plasma' ? new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x38bdf8, emissiveIntensity: 1.4 }) : new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0xef4444, emissiveIntensity: 0.6 })
+      );
+      mesh.position.copy(player.pos).addScaledVector(dir, 0.8);
+      scene.add(mesh);
+
+      grenades3D.push({
+        mesh,
+        vel: dir.multiplyScalar(21),
+        timer: player.grenadeType === 'plasma' ? 2.3 : 1.85,
+        type: player.grenadeType
+      });
+    }
+
+    function interactAction() {
+      // 1. Coletar Rifle de Plasma caído no chão
+      for (let i = droppedWeapons.length - 1; i >= 0; i--) {
+        const dw = droppedWeapons[i];
+        if (player.pos.distanceTo(dw.mesh.position) < 3.6) {
+          if (dw.type === 'energy_sword') { scene.remove(dw.mesh); droppedWeapons.splice(i,1); equipSword(); return; }
+          if (dw.type !== 'plasma_rifle') { scene.remove(dw.mesh); droppedWeapons.splice(i, 1); takeDropped(dw.type); return; }
+          player.weapons.plasma_rifle.mag = dw.battery;
+          if (!player.inventory.includes('plasma_rifle')) {
+            if (player.inventory.length < 3) {
+              player.inventory.push('plasma_rifle');
+              player.activeSlot = player.inventory.length - 1;
+            } else {
+              player.inventory[player.activeSlot] = 'plasma_rifle';
+            }
+          } else {
+            player.activeSlot = player.inventory.indexOf('plasma_rifle');
+          }
+
+          scene.remove(dw.mesh);
+          droppedWeapons.splice(i, 1);
+          buildAmmoPips();
+          updateWeaponHUD();
+          playSound('reload');
+          showWeaponToast('RIFLE DE PLASMA EQUIPADO — USE [ARMA] PARA ALTERNAR', 'purple');
+          return;
+        }
+      }
+
+      // 2. Ativar Relay de Visegrad
+      if (relayBeacon && player.pos.distanceTo(relayBeacon.position) < 5.8) {
+        if (enemies.length > 0) {
+          document.getElementById('objective-banner').textContent = 'ELIMINE OS COVENANT RESTANTES ANTES DE ATIVAR!';
+          return;
+        }
+        if (!relayReady) { document.getElementById('objective-banner').textContent = 'SEGURE A POSIÇÃO — RELAY AINDA NÃO LIBERADO'; return; }
+        if (!relayActivated) {
+          relayActivated = true;
+          const orb = relayBeacon.getObjectByName('beaconOrb');
+          if (orb) orb.material.color.setHex(0x38bdf8);
+          playSound('shield_recharge');
+          document.getElementById('objective-banner').textContent = 'RELAY DE VISEGRAD ATIVADO!';
+          setTimeout(() => {
+            gameActive = false;
+            document.getElementById('end-title').textContent = 'MISSÃO CONCLUÍDA';
+            document.getElementById('end-subtitle').textContent = 'WINTER CONTINGENCY';
+            document.getElementById('end-desc').textContent = 'Excelente trabalho, Noble 6. O Noble Team avançou pelos 3 setores, derrotou Elites e Jackals e reativou o Relay de Visegrad.';
+            document.getElementById('end-modal').classList.remove('hidden');
+          }, 900);
+        }
+        return;
+      }
+
+      // 3. Reabastecer munição e granadas
+      player.grenades = 4;
+      player.weapons.ar.reserve = 256;
+      player.weapons.magnum.reserve = 64; player.weapons.needler.reserve = 72;
+      updateGrenadeHUD();
+      updateWeaponHUD();
+      playSound('reload');
+      showWeaponToast('MUNIÇÃO E GRANADAS M9 REABASTECIDAS', 'sky');
+    }
+
+    // ==================== DANO, ESCUDOS E EFEITOS VISUAIS ====================
+    function damageEnemy(en, amount, isPlasma = false, fromPlayer = true) {
+      let brokeShield = false;
+      if (en.shield > 0) {
+        const effectiveDmg = isPlasma ? amount * 1.75 : amount;
+        en.shield -= effectiveDmg;
+        en.shieldFlashTimer = 0.28; if (en.type === 'elite' && !(en.evade > 0) && Math.random() < 0.3) { en.evade = 0.35; en.evadeDir = Math.random() < 0.5 ? -1 : 1; }
+        if (en.shield <= 0) {
+          brokeShield = true; sfxBreak();
+          en.hp += en.shield;
+          en.shield = 0;
+          const js = en.mesh.getObjectByName('jackalShield');
+          if (js) js.visible = false;
+          const es = en.mesh.getObjectByName('eliteShield');
+          if (es) es.visible = false;
+        }
+      } else {
+        en.hp -= amount;
+      }
+
+      const killed = en.hp <= 0;
+      if (fromPlayer) {
+        triggerHitmarker(killed || brokeShield);
+      }
+
+      if (killed) {
+        if (en.type === 'elite') spawnDroppedPlasmaRifle(en.mesh.position);
+        if (en.sword) { spawnDroppedEnergySword(en.mesh.position); showWeaponToast('ELITE DERRUBADO — ENERGY SWORD NO CHÃO: [USAR] PARA PEGAR', 'purple'); }
+        { const rr = Math.random(), PP = en.mesh.position; if (en.type === 'grunt') { if (rr < 0.28) spawnDropped('plasma_pistol', PP); else if (rr < 0.5) spawnDropped('grenade_plasma', PP); } else if (en.type === 'jackal') { if (rr < 0.3) spawnDropped('needler', PP); else if (rr < 0.45) spawnDropped('grenade_frag', PP); } }
+        spawnImpactParticles(en.mesh.position.clone().add(new THREE.Vector3(0,1,0)),0x8b5cf6,14);
+        if(en.detonated){scene.remove(en.mesh);} en.mesh.rotation.z=(Math.random()<0.5?-1:1)*1.28; en.mesh.rotation.x=-0.18; en.mesh.position.y=0.12;
+        if (!window._fallenBodies) window._fallenBodies=[]; window._fallenBodies.push(en.mesh);
+        while(window._fallenBodies.length>12){const old=window._fallenBodies.shift();if(old&&old.parent)old.parent.remove(old);}
+        enemies = enemies.filter(e => e !== en);
+        updateEnemyCounterHUD();
+
+        if (enemies.length === 0 && !phantomJob) advanceWave();
+      }
+    }
+
+    function damagePlayer(amount, cause) {
+      if (!gameActive) return;
+      if (performance.now() < (player.alUntil || 0)) return;
+      player.lastDamageTime = clock.getElapsedTime();
+      if (cause) player.lastCause = cause;
+      player.shieldRecharging = false;
+
+      if (player.shield > 0) {
+        player.shield = Math.max(0, player.shield - amount);
+        const flash = document.getElementById('shield-flash');
+        flash.style.opacity = '0.85';
+        setTimeout(() => { flash.style.opacity = '0'; }, 140);
+      } else {
+        player.health = Math.max(0, player.health - amount);
+        const vig = document.getElementById('damage-vignette');
+        vig.style.opacity = '0.9';
+        setTimeout(() => { vig.style.opacity = '0'; }, 180);
+      }
+
+      updateVitalsHUD();
+
+      if (player.health <= 0) {
+        gameActive = false;
+        document.getElementById('end-title').textContent = 'SPARTAN CAÍDO EM COMBATE';
+        document.getElementById('end-subtitle').textContent = 'SPARTANS NEVER DIE';
+        document.getElementById('end-desc').textContent = 'Causa da morte: ' + (player.lastCause || 'fogo de plasma Covenant') + '.';
+        document.getElementById('end-modal').classList.remove('hidden');
+      }
+    }
+
+    function updateVitalsHUD() {
+      const sc = document.getElementById('shield-cells'), hb = document.getElementById('health-bar');
+      if (!sc.children.length) { for (let i = 0; i < 24; i++) sc.appendChild(Object.assign(document.createElement('div'), { className: 'rc' })); for (let i = 0; i < 10; i++) hb.appendChild(Object.assign(document.createElement('div'), { className: 'rh' })); }
+      const on = Math.ceil(player.shield / player.maxShield * 24), hn = Math.ceil(player.health / player.maxHealth * 10), low = player.shield / player.maxShield <= 0.22;
+      if (on === window._vOn && hn === window._vHn && low === window._vLow) return;
+      window._vOn = on; window._vHn = hn; window._vLow = low;
+      [...sc.children].forEach((c, i) => { c.classList.toggle('off', i >= on); c.classList.toggle('low', low); });
+      [...hb.children].forEach((c, i) => { c.classList.toggle('off', i >= hn); c.classList.toggle('crit', hn <= 3 && i < hn); });
+    }
+
+    function spawnTracer(start, end, colorHex) {
+      const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+      particles.push({ mesh: line, life: 0.06, isLine: true });
+    }
+
+    function spawnImpactParticles(pos, colorHex, count) {
+      const geo = (window._pg = window._pg || new THREE.SphereGeometry(0.06, 6, 6)); window._pm = window._pm || {};
+      const mat = (window._pm[colorHex] = window._pm[colorHex] || new THREE.MeshBasicMaterial({ color: colorHex }));
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(geo, mat);
+        p.position.copy(pos);
+        scene.add(p);
+        particles.push({
+          mesh: p,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6),
+          life: 0.25 + Math.random() * 0.2
+        });
+      }
+    }
+
+    function spawnPlasmaBolt(origin, targetPos, isFriendly = false) {
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 8, 8),
+        new THREE.MeshBasicMaterial({ color: isFriendly ? 0xfacc15 : 0x38bdf8 })
+      );
+      bolt.position.copy(origin);
+      scene.add(bolt);
+
+      const dir = targetPos.clone().sub(origin).normalize();
+      projectiles.push({
+        mesh: bolt,
+        vel: dir.multiplyScalar(isFriendly ? 46 : 24),
+        isFriendly,
+        life: 2.5
+      });
+    }
+
+    // ==================== LOOP PRINCIPAL & INTELIGÊNCIA ARTIFICIAL ====================
+    function animate() {
+      if (!gameActive) return;
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (hitstopT > 0) { hitstopT -= dt; renderer.render(scene, camera); return; }
+      window._fa = (window._fa || 0.016) * 0.97 + dt * 0.03; if (!window._lite && elapsed > 8 && window._fa > 0.028) goLite();
+      updatePlayer(dt, elapsed);
+      updateNobleTeamAI(dt, elapsed);
+      updateCovenantAI(dt);
+      updateNearbyWeaponPrompt();
+      updateProjectilesAndGrenades(dt);
+      updateParticles(dt);
+      updateNametags();
+      updateRadar();
+
+      updateSnow(dt, elapsed); updateHold(elapsed); updatePhantom(dt, elapsed); updateCooldowns(); updateSky(dt, elapsed); updateNeedles(dt); updateDropShield(dt); if (player.charging && !input.firing) releasePistol(); updateCharge(elapsed);
+      if (window._swM) window._swM.opacity = 0.78 + 0.09 * Math.sin(elapsed * 38); updateSwordArcs(elapsed);
+      if (window._swS) window._swS.forEach((p, i) => { const k = 0.06 + 0.06 * Math.abs(Math.sin(elapsed * (41 + i * 13))); p.scale.set(k, k, 1); });
+      renderer.render(scene, camera);
+    }
+
+    function updateNearbyWeaponPrompt() {
+      let nearWeapon = false;
+      for (let i = 0; i < droppedWeapons.length; i++) {
+        if (player.pos.distanceTo(droppedWeapons[i].mesh.position) < 3.6) {
+          nearWeapon = true;
+          break;
+        }
+      }
+      const btnInteract = document.getElementById('btn-interact');
+      const label = document.getElementById('interact-label');
+      if (nearWeapon) {
+        btnInteract.classList.add('pickup-ready');
+        label.textContent = ({ energy_sword: 'PEGAR ESPADA', plasma_pistol: 'PEGAR PLASMA PISTOL', needler: 'PEGAR NEEDLER', grenade_frag: 'TROCAR: GRANADA FRAG', grenade_plasma: 'TROCAR: GRANADA PLASMA' })[(droppedWeapons.find(w => player.pos.distanceTo(w.mesh.position) < 3.6) || {}).type] || 'PEGAR PLASMA';
+      } else {
+        btnInteract.classList.remove('pickup-ready');
+        label.textContent = 'USAR';
+      }
+    }
+
+    function updatePlayer(dt, elapsed) {
+      let kbX = 0, kbY = 0;
+      if (input.keys['KeyW'] || input.keys['ArrowUp']) kbY -= 1;
+      if (input.keys['KeyS'] || input.keys['ArrowDown']) kbY += 1;
+      if (input.keys['KeyA'] || input.keys['ArrowLeft']) kbX -= 1;
+      if (input.keys['KeyD'] || input.keys['ArrowRight']) kbX += 1;
+
+      const moveX = input.moveX !== 0 ? input.moveX : kbX;
+      const moveY = input.moveY !== 0 ? input.moveY : kbY;
+
+      const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+      const wishDir = new THREE.Vector3()
+        .addScaledVector(forward, -moveY)
+        .addScaledVector(right, moveX);
+
+      const locked = performance.now() < (player.alUntil || 0);
+      if (locked) wishDir.set(0, 0, 0);
+      player.sprint = !locked && wishDir.lengthSq() > 0.001 && moveY < -0.5 && !player.aiming && !!(input.keys['ShiftLeft'] || input.keys['ShiftRight'] || Math.hypot(moveX, moveY) > 0.96);
+      if (wishDir.lengthSq() > 0.001) {
+        wishDir.normalize();
+        const speed = 8.8 * (player.sprint ? 1.38 : 1);
+        const nextX = player.pos.x + wishDir.x * speed * dt;
+        const nextZ = player.pos.z + wishDir.z * speed * dt;
+
+        if (!checkCollision(nextX, player.pos.z, 0.65)) player.pos.x = THREE.MathUtils.clamp(nextX, -48, 48);
+        if (!checkCollision(player.pos.x, nextZ, 0.65)) player.pos.z = THREE.MathUtils.clamp(nextZ, -88, 66);
+      }
+
+      camera.position.copy(player.pos);
+      const targetFov = player.aiming ? getWeaponAimFov() : 72 + (player.sprint ? 6 : 0);
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-dt * 11));
+      camera.updateProjectionMatrix();
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      if (player.reloading && elapsed >= player.reloadEndTime) {
+        const w = getCurrentWeapon();
+        const needed = w.maxMag - w.mag;
+        const taken = Math.min(needed, w.reserve);
+        w.mag += taken;
+        w.reserve -= taken;
+        player.reloading = false;
+        updateWeaponHUD();
+      }
+
+      if (input.firing) {
+        firePlayerWeapon();
+      }
+
+      if (muzzleLight.intensity > 0) {
+        muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 45);
+        muzzleFlashMesh.material.opacity = Math.max(0, muzzleFlashMesh.material.opacity - dt * 14);
+      }
+
+      player.recoilOffset = Math.max(0, player.recoilOffset - dt * 0.45);
+      if (player.meleeAnim > 0) player.meleeAnim = Math.max(0, player.meleeAnim - dt);
+
+      // Animação sincronizada do Braço Esquerdo + Arma em primeira pessoa (Andar, Atirar, Recarregar, Soco)
+      const isMoving = wishDir.lengthSq() > 0.01;
+      const bobY = isMoving ? Math.sin(elapsed * 11) * 0.011 : Math.sin(elapsed * 2.2) * 0.002;
+      const bobX = isMoving ? Math.cos(elapsed * 5.5) * 0.008 : 0;
+
+      const meleeProgress = player.meleeAnim > 0 ? Math.sin((player.meleeAnim / 0.3) * Math.PI) : 0;
+      const reloadTilt = player.reloading ? -0.13 : 0;
+      const reloadRoll = player.reloading ? 0.055 : 0;
+      const weaponBaseY = (getCurrentWeaponKey() === 'magnum' ? -0.205 : -0.21) - (player.sprint ? 0.035 : 0);
+      const weaponBaseZ = getCurrentWeaponKey() === 'magnum' ? -0.335 : -0.35;
+
+      const adsBlend = player.aiming ? 1 : 0;
+      const weaponX = THREE.MathUtils.lerp(0.23, 0, adsBlend);
+      const weaponY = THREE.MathUtils.lerp(weaponBaseY, weaponBaseY - 0.075, adsBlend);
+      const weaponZ = THREE.MathUtils.lerp(weaponBaseZ, weaponBaseZ - 0.075, adsBlend);
+      const reloadBlend = player.reloading ? Math.sin(THREE.MathUtils.clamp((elapsed - (player.reloadEndTime - 1.15)) / 1.15, 0, 1) * Math.PI) : 0;
+      weaponGroup.position.set(weaponX + bobX * (1 - adsBlend * 0.75), weaponY + bobY * (1 - adsBlend * 0.75) - reloadBlend * 0.018, weaponZ + player.recoilOffset + meleeProgress * 0.08);
+      const isSw = getCurrentWeaponKey() === 'energy_sword';
+      weaponGroup.rotation.set(isSw ? 0.12 - meleeProgress * 1.1 : reloadTilt * reloadBlend, isSw ? meleeProgress * 0.9 : meleeProgress * 0.35, isSw ? -meleeProgress * 0.6 : reloadRoll * reloadBlend);
+
+      // Braço esquerdo do Noble Six acompanha o balanço, desce na recarga e dá o soco direto no centro da tela
+      leftArmGroup.position.set(
+        THREE.MathUtils.lerp(-0.205, -0.14, adsBlend) + bobX * 0.38 + meleeProgress * 0.20,
+        THREE.MathUtils.lerp(-0.235, -0.275, adsBlend) + bobY * 0.38 + meleeProgress * 0.055 - reloadBlend * 0.025,
+        THREE.MathUtils.lerp(-0.205, -0.265, adsBlend) + player.recoilOffset * 0.45 - meleeProgress * 0.22
+      );
+
+      if (player.reloading) {
+        const reloadDip = reloadBlend;
+        leftForearmGroup.rotation.set(-reloadDip * 0.30, -reloadDip * 0.08, reloadDip * 0.16);
+      } else {
+        leftForearmGroup.rotation.set(meleeProgress * 0.28, -meleeProgress * 0.3, 0);
+      }
+
+      rightArmGroup.position.set(0.26 + bobX * 0.35, -0.27 + bobY * 0.35, -0.18 + player.recoilOffset * 0.8);
+
+      // Regeneração automática do Escudo de Energia do jogador
+      if (player.shield < player.maxShield && elapsed - player.lastDamageTime > 3.2) {
+        if (!player.shieldRecharging) {
+          player.shieldRecharging = true;
+          playSound('shield_recharge');
+        }
+        player.shield = Math.min(player.maxShield, player.shield + 28 * dt);
+        updateVitalsHUD();
+      }
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      let aimingAtEnemy = false;
+      enemies.forEach(en => {
+        const c = en.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+        const d = raycaster.ray.distanceToPoint(c);
+        if (d < 0.85 && c.clone().sub(player.pos).dot(raycaster.ray.direction) > 0) {
+          aimingAtEnemy = true;
+        }
+      });
+      document.getElementById('reticle-ring').classList.toggle('enemy-target', aimingAtEnemy);
+    }
+
+    function checkCollision(x, z, radius) {
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        const dx = x - c.x;
+        const dz = z - c.z;
+        if (dx * dx + dz * dz < (radius + c.r) * (radius + c.r)) return true;
+      }
+      return false;
+    }
+
+    // ==================== IA TÁTICA DO NOBLE TEAM (FORMAÇÃO ABERTA, ESQUIVA E ESCUDOS) ====================
+    function updateNobleTeamAI(dt, elapsed) {
+      const playerForward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const playerRight = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+      nobleTeam.forEach(spartan => {
+        // 1. Escudo de Energia do Spartan (cintilação ao levar tiro + regeneração)
+        const shieldMesh = spartan.mesh.getObjectByName('spartanShield');
+        if (shieldMesh) {
+          if (spartan.shieldFlashTimer > 0) {
+            spartan.shieldFlashTimer -= dt;
+            shieldMesh.material.opacity = Math.min(0.30, spartan.shieldFlashTimer * 1.25);
+          } else {
+            shieldMesh.material.opacity = 0;
+          }
+        }
+        if (spartan.shield < spartan.maxShield && elapsed - spartan.lastHitTime > 3.5) {
+          spartan.shield = Math.min(spartan.maxShield, spartan.shield + 22 * dt);
+        }
+
+        // 2. Esquiva ativa quando projétil de plasma inimigo passa perto
+        if (spartan.dodgeTimer > 0) {
+          spartan.dodgeTimer -= dt;
+        } else {
+          for (let i = 0; i < projectiles.length; i++) {
+            const p = projectiles[i];
+            if (!p.isFriendly && p.mesh.position.distanceTo(spartan.mesh.position) < 4.5) {
+              spartan.dodgeDir = spartan.flankX < 0 ? -1 : 1;
+              spartan.dodgeTimer = 0.42;
+              break;
+            }
+          }
+        }
+
+        // 3. Encontrar inimigo mais próximo
+        let nearestEnemy = null;
+        let minDist = 48;
+        enemies.forEach(en => {
+          const d = spartan.mesh.position.distanceTo(en.mesh.position);
+          if (d < minDist) {
+            minDist = d;
+            nearestEnemy = en;
+          }
+        });
+
+        let moving = false;
+
+        // Executa dash lateral de esquiva se estiver desviando de tiro
+        if (spartan.dodgeTimer > 0) {
+          const dashX = spartan.mesh.position.x + spartan.dodgeDir * 3.4 * dt;
+          if (Math.abs(dashX) < 44 && !checkCollision(dashX, spartan.mesh.position.z, 0.6)) {
+            spartan.mesh.position.x = dashX;
+            moving = true;
+          }
+        }
+
+        // Calcula posição ideal de formação aberta nos flancos (nunca cruza o corredor central da mira do jogador)
+        const desiredX = THREE.MathUtils.clamp(spartan.flankX, -17, 17);
+        const desiredZ = THREE.MathUtils.clamp(player.pos.z + spartan.zOffset, -76, 60);
+
+        if (nearestEnemy && minDist < 36) {
+          const lookTarget = new THREE.Vector3(nearestEnemy.mesh.position.x, spartan.mesh.position.y, nearestEnemy.mesh.position.z);
+          spartan.mesh.lookAt(lookTarget);
+
+          // Mantém posição aberta no flanco enquanto engaja
+          const flankTarget = new THREE.Vector3(desiredX, 0, Math.max(nearestEnemy.mesh.position.z + 11, desiredZ));
+          const toFlank = flankTarget.sub(spartan.mesh.position);
+          if (toFlank.length() > 1.4) {
+            toFlank.normalize();
+            const nx = spartan.mesh.position.x + toFlank.x * 3.5 * dt;
+            const nz = spartan.mesh.position.z + toFlank.z * 3.5 * dt;
+            if (!checkCollision(nx, nz, 0.6)) {
+              spartan.mesh.position.set(nx, 0, nz);
+              moving = true;
+            }
+          }
+
+          // Atira no inimigo
+          spartan.fireCooldown -= dt;
+          if (spartan.fireCooldown <= 0) {
+            spartan.fireCooldown = 0.6 + Math.random() * 0.7;
+            const muzzle = spartan.mesh.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+            const targetPos = nearestEnemy.mesh.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.1, 0));
+            spawnTracer(muzzle, targetPos, 0xfbbf24);
+            damageEnemy(nearestEnemy, 7, false, false);
+          }
+        } else {
+          // Avança em formação lateral aberta acompanhando o jogador
+          const toTarget = new THREE.Vector3(desiredX - spartan.mesh.position.x, 0, desiredZ - spartan.mesh.position.z);
+          if (toTarget.length() > 1.2) {
+            toTarget.normalize();
+            const nx = spartan.mesh.position.x + toTarget.x * 3.8 * dt;
+            const nz = spartan.mesh.position.z + toTarget.z * 3.8 * dt;
+            if (!checkCollision(nx, nz, 0.6)) {
+              spartan.mesh.position.set(nx, 0, nz);
+              spartan.mesh.lookAt(spartan.mesh.position.clone().add(toTarget));
+              moving = true;
+            }
+          }
+        }
+
+        // Garante que nenhum Spartan entre no corredor central de 5m à frente da mira do jogador
+        const relToPlayer = spartan.mesh.position.clone().sub(player.pos);
+        relToPlayer.y = 0;
+        const forwardDist = relToPlayer.dot(playerForward);
+        const lateralDist = relToPlayer.dot(playerRight);
+        if (forwardDist > 1.0 && forwardDist < 18.0 && Math.abs(lateralDist) < 2.8) {
+          const pushSign = lateralDist >= 0 ? 1 : -1;
+          spartan.mesh.position.addScaledVector(playerRight, pushSign * 3.2 * dt);
+        }
+
+        // Animação articulada de caminhada
+        if (moving) {
+          spartan.walkPhase += dt * 10;
+          spartan.leftLeg.rotation.x = Math.sin(spartan.walkPhase) * 0.45;
+          spartan.rightLeg.rotation.x = -Math.sin(spartan.walkPhase) * 0.45;
+        } else {
+          spartan.leftLeg.rotation.x = 0;
+          spartan.rightLeg.rotation.x = 0;
+        }
+      });
+    }
+
+    // ==================== IA DOS COVENANT (ELITES, GRUNTS & JACKALS) ====================
+    function updateCovenantAI(dt) {
+      enemies.forEach(en => {
+        if (en.drop) { updateDrop(en, dt); return; }
+        const distToPlayer = en.mesh.position.distanceTo(player.pos);
+        if (distToPlayer > 56) return;
+
+        // Brilho de escudo do Elite ou Jackal
+        const shieldMesh = en.mesh.getObjectByName('eliteShield') || en.mesh.getObjectByName('jackalShield');
+        if (shieldMesh) {
+          if (en.shieldFlashTimer > 0) {
+            en.shieldFlashTimer -= dt;
+            if (en.elite) {
+              shieldMesh.material.opacity = Math.min(0.55, en.shieldFlashTimer * 2.0);
+            } else {
+              shieldMesh.material.opacity = 0.88;
+            }
+          } else {
+            shieldMesh.material.opacity = en.elite ? 0.14 : 0.54;
+          }
+        }
+
+        const toPlayer = player.pos.clone().sub(en.mesh.position);
+        toPlayer.y = 0;
+        const dist = toPlayer.length();
+        const forwardDir = toPlayer.clone().normalize();
+        const sideDir = new THREE.Vector3(-forwardDir.z, 0, forwardDir.x);
+
+        en.mesh.lookAt(new THREE.Vector3(player.pos.x, en.mesh.position.y, player.pos.z));
+        const _t = clock.getElapsedTime();
+        if (en.sword) { updateSwordElite(en, dt, dist, forwardDir, sideDir, _t); return; }
+        if (en.type === 'suicide_grunt') { updateSuicideGrunt(en, dt, dist, forwardDir, _t); return; }
+        const _px = en.mesh.position.x, _pz = en.mesh.position.z;
+
+        if (en.type === 'elite') {
+          en.dodgeTimer -= dt; if (en.dodgeTimer <= 0) { en.flankSide *= -1; en.dodgeTimer = 1.6 + Math.random() * 2.2; }
+          if (en.evade > 0) { en.evade -= dt; stepEnemy(en, sideDir.x * en.evadeDir * 9, sideDir.z * en.evadeDir * 9, 0.7, dt); }
+          const flankMove = sideDir.clone().multiplyScalar(en.flankSide * 1.65);
+          const advanceMove = dist > 11 ? forwardDir.clone().multiplyScalar(2.9) : new THREE.Vector3();
+          const move = flankMove.add(advanceMove);
+          move.clampLength(0, 3.0);
+
+          const nx = en.mesh.position.x + move.x * dt;
+          const nz = en.mesh.position.z + move.z * dt;
+          if (Math.abs(nx) < 44 && !checkCollision(nx, nz, 0.7)) {
+            en.mesh.position.set(nx, 0, nz);
+          } else {
+            en.flankSide *= -1;
+          }
+        } else if (en.type === 'jackal') {
+          en.dodgeTimer -= dt; if (en.dodgeTimer <= 0) { en.strafeDir *= -1; en.dodgeTimer = 1.2 + Math.random() * 1.8; }
+          const strafe = sideDir.clone().multiplyScalar(en.strafeDir * 1.8);
+          const advance = dist > 14 ? forwardDir.clone().multiplyScalar(1.6) : new THREE.Vector3();
+          const move = strafe.add(advance);
+          move.clampLength(0, 1.9);
+          const nx = en.mesh.position.x + move.x * dt;
+          const nz = en.mesh.position.z + move.z * dt;
+          if (Math.abs(nx) < 44 && !checkCollision(nx, nz, 0.6)) {
+            en.mesh.position.set(nx, 0, nz);
+          } else {
+            en.strafeDir *= -1;
+          }
+        } else {
+          if (en.type === 'suicide_grunt') {
+            en.retreatTimer = (en.retreatTimer || 0.8) - dt;
+            if (en.retreatTimer > 0) {
+              const back = forwardDir.clone().multiplyScalar(-1.35 * dt);
+              const bx=en.mesh.position.x+back.x, bz=en.mesh.position.z+back.z;
+              if(!checkCollision(bx,bz,0.5)) en.mesh.position.set(bx,0,bz);
+            } else {
+              en.retreatTimer = 3.8;
+              const grenadeStart=en.mesh.position.clone().add(new THREE.Vector3(0,0.85,0));
+              const target=player.pos.clone().add(new THREE.Vector3(0,0.3,0));
+              spawnPlasmaBolt(grenadeStart,target,false);
+            }
+          }
+          en.dodgeTimer -= dt;
+          if (en.dodgeTimer <= 0) {
+            en.strafeDir *= -1;
+            en.dodgeTimer = 0.45 + Math.random() * 0.65;
+          }
+          // Grunts desviam de forma curta e legível, sem deslocamentos bruscos.
+          const gruntDodgeSpeed = 1.55;
+          const dodgeMove = sideDir.clone().multiplyScalar(en.strafeDir * gruntDodgeSpeed);
+          const nx = en.mesh.position.x + dodgeMove.x * dt;
+          const nz = en.mesh.position.z + dodgeMove.z * dt;
+          if (Math.abs(nx) < 44 && !checkCollision(nx, nz, 0.55)) {
+            en.mesh.position.set(nx, 0, nz);
+          } else {
+            en.strafeDir *= -1;
+          }
+        }
+
+        if (en.type === 'sword_elite') {
+          en.swordAttackCooldown-=dt;
+          if(dist>2.0){const rush=forwardDir.clone().multiplyScalar(Math.min(4.2,dist*0.55)*dt);const sx=en.mesh.position.x+rush.x,sz=en.mesh.position.z+rush.z;if(!checkCollision(sx,sz,0.72))en.mesh.position.set(sx,0,sz);}
+          else if(en.swordAttackCooldown<=0){en.swordAttackCooldown=1.25;damagePlayer(999);}
+          return;
+        }
+        if (en.type === 'jackal') { en.shieldOpen = Math.max(0, (en.shieldOpen || 0) - dt); const js = en.mesh.getObjectByName('jackalShield'); if (js && js.visible) { const op = en.shieldOpen > 0; js.position.x += ((op ? -0.74 : -0.34) - js.position.x) * Math.min(1, dt * 14); js.rotation.y += ((op ? 1.1 : 0) - js.rotation.y) * Math.min(1, dt * 14); } }
+        animateRig(en, dt, dt > 0 ? Math.min(1, Math.hypot(en.mesh.position.x - _px, en.mesh.position.z - _pz) / dt / 2.4) : 0, _t);
+        en.fireCooldown -= dt;
+        if (en.fireCooldown <= 0 && dist < 42) {
+          en.fireCooldown = en.type === 'elite' ? (0.85 + Math.random() * 0.6) : (1.15 + Math.random() * 0.9);
+          if (en.type === 'jackal') en.shieldOpen = 0.6;
+          playSound('plasma_shot');
+
+          const muzzle = en.mesh.position.clone().add(new THREE.Vector3(0, en.type === 'elite' ? 1.35 : 0.92, 0));
+          let targetPos = player.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.1, -0.25, (Math.random() - 0.5) * 1.1));
+          if (Math.random() < 0.35 && nobleTeam.length > 0) {
+            const ally = nobleTeam[Math.floor(Math.random() * nobleTeam.length)];
+            targetPos = ally.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+          }
+          spawnPlasmaBolt(muzzle, targetPos, false);
+        }
+      });
+    }
+
+    function updateProjectilesAndGrenades(dt) {
+      const elapsed = clock.getElapsedTime();
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+
+        let remove = p.life <= 0;
+        if (!p.isFriendly) {
+          if (p.mesh.position.distanceTo(player.pos) < 0.95) {
+            damagePlayer(11, 'Fogo de plasma Covenant');
+            spawnImpactParticles(p.mesh.position, 0x38bdf8, 5);
+            remove = true;
+          } else {
+            // Verifica impacto no escudo de energia dos membros do Noble Team
+            for (let s = 0; s < nobleTeam.length; s++) {
+              const ally = nobleTeam[s];
+              if (p.mesh.position.distanceTo(ally.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.95) {
+                ally.shieldFlashTimer = 0.25;
+                ally.lastHitTime = elapsed;
+                ally.shield = Math.max(0, ally.shield - 14);
+                spawnImpactParticles(p.mesh.position, 0xfacc15, 5);
+                remove = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (remove) {
+          if (!p.isFriendly && p.mesh.position.y < 4) addScorch(p.mesh.position);
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = grenades3D.length - 1; i >= 0; i--) {
+        const g = grenades3D[i];
+        g.timer -= dt;
+        if (g.type === 'plasma' && !g.stuck) { const hit = enemies.find(e => e.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)).distanceTo(g.mesh.position) < 1.3); if (hit) { g.stuck = hit; playSound('reload'); } }
+        if (g.stuck) { if (enemies.includes(g.stuck)) { g.vel.set(0, 0, 0); g.mesh.position.copy(g.stuck.mesh.position).add(new THREE.Vector3(0, 1, 0)); } else g.stuck = null; }
+        g.vel.y -= 24 * dt;
+        if (g.stuck) g.vel.y = 0;
+        g.mesh.position.addScaledVector(g.vel, dt);
+
+        if (g.mesh.position.y <= 0.15) {
+          g.mesh.position.y = 0.15;
+          if (g.type === 'plasma') g.vel.set(0, 0, 0); else { g.vel.y *= -0.42; g.vel.x *= 0.72; g.vel.z *= 0.72; }
+        }
+
+        if (g.timer <= 0) {
+          playSound('explosion');
+          spawnImpactParticles(g.mesh.position, g.type === 'plasma' ? 0x38bdf8 : 0xf97316, 22);
+
+          [...enemies].forEach(en => {
+            const d = en.mesh.position.distanceTo(g.mesh.position);
+            const RR = g.type === 'plasma' ? 5.2 : 7.8, BASE = g.type === 'plasma' ? 110 : 145;
+            if (d < RR || en === g.stuck) {
+              if (en.type === 'jackal') en.shield = 0;
+              damageEnemy(en, en === g.stuck ? 230 : Math.round(BASE * (1 - d / RR)), true, true);
+            }
+          });
+
+          scene.remove(g.mesh);
+          grenades3D.splice(i, 1);
+        }
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        if (!pt.isLine && pt.vel) {
+          pt.vel.y -= 14 * dt;
+          pt.mesh.position.addScaledVector(pt.vel, dt);
+        }
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          if (pt.isLine) { pt.mesh.geometry.dispose(); pt.mesh.material.dispose(); }
+          particles.splice(i, 1);
+        }
+      }
+    }
+
+    // ==================== PROJEÇÃO 3D PRECISA DOS NOMES DO NOBLE TEAM (SEM EMPILHAR) ====================
+    function updateNametags() {
+      const widthHalf = window.innerWidth / 2;
+      const heightHalf = window.innerHeight / 2;
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+
+      nobleTeam.forEach(spartan => {
+        const headPos = spartan.mesh.position.clone().add(new THREE.Vector3(0, 2.22 * spartan.scale, 0));
+        const toSpartan = headPos.clone().sub(camera.position);
+        const dist = toSpartan.length();
+
+        // Oculta se estiver atrás da câmera ou muito distante (> 65m)
+        if (toSpartan.dot(forward) <= 0 || dist > 65) {
+          spartan.tagEl.style.display = 'none';
+          return;
+        }
+
+        headPos.project(camera);
+
+        // Oculta se sair das bordas da tela
+        if (headPos.x < -1.05 || headPos.x > 1.05 || headPos.y < -1.05 || headPos.y > 1.05) {
+          spartan.tagEl.style.display = 'none';
+          return;
+        }
+
+        const rawX = (headPos.x * widthHalf) + widthHalf;
+        const x = THREE.MathUtils.clamp(rawX, 58, window.innerWidth - 58);
+        const y = -(headPos.y * heightHalf) + heightHalf;
+
+        // Mantém a área central de mira limpa: aliados próximos ao eixo não exibem etiqueta sobre o retículo.
+        if (Math.abs(rawX - widthHalf) < 76 && y > heightHalf - 105 && y < heightHalf + 105) {
+          spartan.tagEl.style.display = 'none';
+          return;
+        }
+
+        // Reduz suavemente a escala e opacidade quando estiver longe (> 35m)
+        const scaleFactor = dist > 35 ? THREE.MathUtils.clamp(1 - (dist - 35) / 38, 0.58, 1) : 1;
+        const opacity = dist > 45 ? THREE.MathUtils.clamp(1 - (dist - 45) / 20, 0.35, 1) : 1;
+
+        spartan.tagEl.style.display = 'flex';
+        spartan.tagEl.style.opacity = opacity.toFixed(2);
+        spartan.tagEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${scaleFactor.toFixed(2)})`;
+      });
+    }
+
+    function updateRadar() {
+      const canvas = document.getElementById('radar-canvas');
+      const ctx = canvas.getContext('2d');
+      const cx = 41, cy = 41, r = 38;
+
+      ctx.clearRect(0, 0, 82, 82);
+
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      const scale = 1.15;
+      const cosY = Math.cos(-player.yaw);
+      const sinY = Math.sin(-player.yaw);
+
+      nobleTeam.forEach(s => {
+        const dx = (s.mesh.position.x - player.pos.x) * scale;
+        const dz = (s.mesh.position.z - player.pos.z) * scale;
+        const rx = dx * cosY - dz * sinY;
+        const rz = dx * sinY + dz * cosY;
+        if (rx * rx + rz * rz < (r - 4) * (r - 4)) {
+          ctx.fillStyle = '#4cc9ff';
+          ctx.beginPath();
+          ctx.arc(cx + rx, cy + rz, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      enemies.forEach(en => {
+        const dx = (en.mesh.position.x - player.pos.x) * scale;
+        const dz = (en.mesh.position.z - player.pos.z) * scale;
+        const rx = dx * cosY - dz * sinY;
+        const rz = dx * sinY + dz * cosY;
+        if (rx * rx + rz * rz < (r - 4) * (r - 4)) {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(cx + rx, cy + rz, 3.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ==================== EVENTOS TOUCH & TECLADO/MOUSE ====================
+    function setupControls() {
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyTouchId = null;
+
+      joyZone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      const endJoy = e => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            joyTouchId = null;
+            input.moveX = 0;
+            input.moveY = 0;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      };
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxDist = rect.width * 0.36;
+
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxDist) {
+          dx = (dx / dist) * maxDist;
+          dy = (dy / dist) * maxDist;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        input.moveX = dx / maxDist;
+        input.moveY = dy / maxDist;
+      }
+
+      const lookZone = document.getElementById('look-zone');
+      let lookTouchId = null;
+      let lastLookX = 0, lastLookY = 0;
+
+      lookZone.addEventListener('touchstart', e => {
+        if (lookTouchId === null) {
+          const t = e.changedTouches[0];
+          lookTouchId = t.identifier;
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+        }
+      }, { passive: true });
+
+      lookZone.addEventListener('touchmove', e => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === lookTouchId) {
+            const dx = t.clientX - lastLookX;
+            const dy = t.clientY - lastLookY;
+            lastLookX = t.clientX;
+            lastLookY = t.clientY;
+            const lookScale = player.aiming ? 0.48 : 1;
+            player.yaw -= dx * 0.0052 * lookScale;
+            player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0044 * lookScale, -1.1, 1.1);
+          }
+        }
+      }, { passive: true });
+
+      const endLook = e => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === lookTouchId) {
+            lookTouchId = null;
+          }
+        }
+      };
+      lookZone.addEventListener('touchend', endLook);
+      lookZone.addEventListener('touchcancel', endLook);
+
+      const btnFire = document.getElementById('btn-fire');
+      let fireTouchId = null;
+
+      btnFire.addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (fireTouchId === null) {
+          fireTouchId = e.changedTouches[0].identifier;
+          input.firing = true;
+          btnFire.classList.add('pressed');
+          firePlayerWeapon();
+        }
+      }, { passive: false });
+
+      const stopFireTouch = e => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === fireTouchId) {
+            fireTouchId = null;
+            input.firing = false;
+            btnFire.classList.remove('pressed');
+          }
+        }
+      };
+      btnFire.addEventListener('touchend', stopFireTouch);
+      btnFire.addEventListener('touchcancel', stopFireTouch);
+
+      btnFire.addEventListener('mousedown', e => {
+        e.preventDefault();
+        input.firing = true;
+        btnFire.classList.add('pressed');
+        firePlayerWeapon();
+      });
+      window.addEventListener('mouseup', () => {
+        if (fireTouchId === null) {
+          input.firing = false;
+          btnFire.classList.remove('pressed');
+        }
+      });
+
+      const adsButton = document.getElementById('btn-ads');
+      let lastAdsTouch = 0;
+      adsButton.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); lastAdsTouch = Date.now(); setAiming(!player.aiming); }, { passive: false });
+      adsButton.addEventListener('click', e => { if (Date.now() - lastAdsTouch > 450) setAiming(!player.aiming); });
+
+      bindTapButton('btn-reload', reloadWeapon);
+      bindTapButton('btn-grenade', throwGrenade);
+      bindTapButton('btn-melee', performMelee);
+      bindTapButton('btn-armorlock', armorLock);
+      bindTapButton('btn-dropshield', dropShield);
+      bindTapButton('btn-swap', switchWeapon);
+      bindTapButton('btn-interact', interactAction);
+
+      window.addEventListener('keydown', e => {
+        input.keys[e.code] = true;
+        if (!gameActive) return;
+        if (e.code === 'KeyR') reloadWeapon();
+        if (e.code === 'KeyQ') armorLock();
+        if (e.code === 'KeyC') dropShield();
+        if (e.code === 'KeyG') throwGrenade();
+        if (e.code === 'KeyV' || e.code === 'KeyF') performMelee();
+        if (e.code === 'KeyE') interactAction();
+        if (e.code === 'KeyQ' || e.code === 'Digit1' || e.code === 'Digit2') switchWeapon();
+      });
+      window.addEventListener('keyup', e => { input.keys[e.code] = false; });
+
+      let mouseDragging = false;
+      lookZone.addEventListener('mousedown', () => { mouseDragging = true; });
+      window.addEventListener('mousemove', e => {
+        if (!gameActive || !mouseDragging) return;
+        const lookScale = player.aiming ? 0.48 : 1;
+        player.yaw -= e.movementX * 0.0032 * lookScale;
+        player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0028 * lookScale, -1.1, 1.1);
+      });
+      window.addEventListener('mouseup', () => { mouseDragging = false; });
+
+      window.addEventListener('resize', () => {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function bindTapButton(id, fn) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        fn();
+      }, { passive: false });
+      btn.addEventListener('touchend', () => btn.classList.remove('pressed'));
+      btn.addEventListener('click', e => {
+        if (e.detail > 0) fn();
+      });
+    }
+
+    window.onload = setupControls;
+  </script>
+</body>
+</html>
