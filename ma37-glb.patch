@@ -1,0 +1,312 @@
+--- a/index.html
++++ b/index.html
+@@ -728,6 +728,9 @@
+       letter-spacing: .12em; box-shadow: 0 0 12px rgba(56,189,248,.25);
+       touch-action: manipulation;
+     }
++    /* CAL vive FORA de #game-container (display:none no menu): o botão só aparece com o jogo na tela — ver ma37CalInit() */
++    #ma37-cal-toggle { display: none; }
++    body.ma37-cal-on #ma37-cal-toggle { display: block; }
+     #ma37-cal-panel {
+       position: fixed; top: max(120px, calc(env(safe-area-inset-top) + 106px)); left: 50%;
+       transform: translateX(-50%); z-index: 96; display: none; width: min(310px, calc(100vw - 18px));
+@@ -943,23 +946,6 @@
+       </button>
+     </div>
+ 
+-    <!-- Calibração MA37: botão discreto; painel fechado por padrão -->
+-    <button id="ma37-cal-toggle" type="button" aria-expanded="false">CAL</button>
+-    <section id="ma37-cal-panel" aria-label="Calibração da MA37">
+-      <div class="cal-head"><span>MA37 / VIEWMODEL CAL</span><span id="ma37-cal-status">AO VIVO</span></div>
+-      <div class="cal-modes">
+-        <button type="button" class="cal-mode active" data-cal-mode="rest">REPOUSO</button>
+-        <button type="button" class="cal-mode" data-cal-mode="ads">ADS</button>
+-      </div>
+-      <div id="ma37-cal-controls"></div>
+-      <div class="cal-footer">
+-        <button type="button" class="cal-action" id="ma37-cal-copy">COPIAR JSON</button>
+-        <button type="button" class="cal-action" id="ma37-cal-reset">RESET</button>
+-      </div>
+-      <label class="cal-save"><input id="ma37-cal-persist" type="checkbox" checked> Salvar ajuste neste aparelho</label>
+-      <div class="cal-hint">Rotação em graus · X/Y/Z em unidades Three.js · Scale uniforme.</div>
+-    </section>
+-
+     <!-- Modal de Fim de Missão / Game Over -->
+     <div id="end-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+       <div class="bg-slate-900/95 border border-sky-400/60 rounded-lg max-w-md w-full p-6 text-center shadow-2xl">
+@@ -980,16 +966,37 @@
+     </div>
+   </div>
+ 
++  <!-- Calibração MA37: botão discreto; painel fechado por padrão. Fica FORA de #game-container (que é display:none no menu);
++       a visibilidade do botão é sincronizada em ma37CalInit(). -->
++  <button id="ma37-cal-toggle" type="button" aria-expanded="false">CAL</button>
++  <section id="ma37-cal-panel" aria-label="Calibração da MA37">
++    <div class="cal-head"><span>MA37 / VIEWMODEL CAL</span><span id="ma37-cal-status">AO VIVO</span></div>
++    <div class="cal-modes">
++      <button type="button" class="cal-mode active" data-cal-mode="rest">REPOUSO</button>
++      <button type="button" class="cal-mode" data-cal-mode="ads">ADS</button>
++    </div>
++    <div id="ma37-cal-controls"></div>
++    <div class="cal-footer">
++      <button type="button" class="cal-action" id="ma37-cal-copy">COPIAR JSON</button>
++      <button type="button" class="cal-action" id="ma37-cal-reset">RESET</button>
++    </div>
++    <label class="cal-save"><input id="ma37-cal-persist" type="checkbox" checked> Salvar ajuste neste aparelho</label>
++    <div class="cal-hint">Rotação em graus · X/Y/Z em unidades Three.js · Scale uniforme.</div>
++  </section>
++
+   <script>
+     // ==================== CONSTANTES FINAIS DA MA37 (fáceis de copiar/remover) ====================
+-    // Posição em unidades Three.js; rotação em radianos; escala uniforme.
+-    const MA37_POS = { x: 0, y: -0.03, z: -0.31 };
+-    const MA37_ROT = { x: 0, y: 0, z: 0 };
+-    const MA37_SCALE = 1;
+-    const MA37_CAL_STORAGE_KEY = 'reach_ma37_viewmodel_cal_v1';
++    // Encaixe calibrado do 1.glb (painel CAL → COPIAR JSON). Posição em unidades Three.js; rotação em GRAUS; escala uniforme.
++    // Vale para o root criado por styleMA37GLB (normalizado em 0,76 m; o cano nasce apontado para +Z, por isso rotDeg.y ≈ 180°).
++    const MA37_FIT = { pos: { x: 0, y: -0.1, z: -0.14 }, rotDeg: { x: 2, y: 178, z: 1 }, scale: 3 };
++    const MA37_POS = MA37_FIT.pos;
++    const MA37_ROT = { x: MA37_FIT.rotDeg.x * Math.PI / 180, y: MA37_FIT.rotDeg.y * Math.PI / 180, z: MA37_FIT.rotDeg.z * Math.PI / 180 }; // radianos
++    const MA37_SCALE = MA37_FIT.scale;
++    // v2: a base do encaixe mudou; ajustes salvos na v1 (ex.: "rest" com rotação 0 / escala 1) deixariam a arma de costas.
++    const MA37_CAL_STORAGE_KEY = 'reach_ma37_viewmodel_cal_v2';
+     const MA37_CAL_DEFAULT = {
+-      rest: { pos: { ...MA37_POS }, rotDeg: { x: MA37_ROT.x * 180 / Math.PI, y: MA37_ROT.y * 180 / Math.PI, z: MA37_ROT.z * 180 / Math.PI }, scale: MA37_SCALE },
+-      ads:  { pos: { ...MA37_POS }, rotDeg: { x: MA37_ROT.x * 180 / Math.PI, y: MA37_ROT.y * 180 / Math.PI, z: MA37_ROT.z * 180 / Math.PI }, scale: MA37_SCALE }
++      rest: { pos: { ...MA37_FIT.pos }, rotDeg: { ...MA37_FIT.rotDeg }, scale: MA37_FIT.scale },
++      ads:  { pos: { ...MA37_FIT.pos }, rotDeg: { ...MA37_FIT.rotDeg }, scale: MA37_FIT.scale }
+     };
+     let ma37CalProfiles = JSON.parse(JSON.stringify(MA37_CAL_DEFAULT));
+     let ma37CalEditMode = 'rest';
+@@ -1016,26 +1023,34 @@
+     }
+     function ma37CalCurrent() { return ma37CalProfiles[ma37CalEditMode]; }
+     function ma37CalApply() {
+-      if (!arModelGroup) return;
++      // O encaixe calibrado vale só para o GLB. O MA37 procedural tem pose própria (origem do weaponGroup) e nunca recebe a calibração.
++      if (!arGLBGroup || arModelGroup !== arGLBGroup) return;
+       const c = ma37CalCurrent();
+-      arModelGroup.position.set(c.pos.x, c.pos.y, c.pos.z);
+-      arModelGroup.rotation.set(c.rotDeg.x * Math.PI / 180, c.rotDeg.y * Math.PI / 180, c.rotDeg.z * Math.PI / 180);
+-      arModelGroup.scale.setScalar(c.scale);
++      arGLBGroup.position.set(c.pos.x, c.pos.y, c.pos.z);
++      arGLBGroup.rotation.set(c.rotDeg.x * Math.PI / 180, c.rotDeg.y * Math.PI / 180, c.rotDeg.z * Math.PI / 180);
++      arGLBGroup.scale.setScalar(c.scale);
+       // O display "32" é filho do mesmo root; logo acompanha posição, rotação e escala sem offset separado.
+       ma37CalSyncArm();
++      ma37PlaceMuzzle();
+     }
+     function ma37CalSyncArm() {
+-      if (!leftForearmGroup || getCurrentWeaponKey() !== 'ar') return;
+-      const c = ma37CalCurrent();
+-      const dx = c.pos.x - MA37_POS.x, dy = c.pos.y - MA37_POS.y, dz = c.pos.z - MA37_POS.z;
+-      const base = player.aiming ? { x: .17, y: -.005, z: -.205 } : { x: .17, y: -.005, z: -.205 };
+-      // A mão de apoio recebe o deslocamento do socket da arma; mantém o braço alinhado durante a calibração.
++      if (!leftForearmGroup || getCurrentWeaponKey() !== 'ar' || !arGLBGroup || arModelGroup !== arGLBGroup) return;
++      const c = ma37CalCurrent(), d = MA37_CAL_DEFAULT[ma37CalEditMode], k = Math.PI / 180;
++      // A mão de apoio segue só o DESVIO em relação ao encaixe calibrado (padrão = braço no lugar original), não valores absolutos.
+       leftForearmGroup.position.set(
+-        base.x + dx * .72 + (c.rotDeg.y * Math.PI / 180) * .035,
+-        base.y + dy * .72 - (c.rotDeg.z * Math.PI / 180) * .035,
+-        base.z + dz * .72 + (c.scale - 1) * .045
++        .17 + (c.pos.x - d.pos.x) * .72 + (c.rotDeg.y - d.rotDeg.y) * k * .035,
++        -.005 + (c.pos.y - d.pos.y) * .72 - (c.rotDeg.z - d.rotDeg.z) * k * .035,
++        -.205 + (c.pos.z - d.pos.z) * .72 + (c.scale - d.scale) * .045
+       );
+     }
++    // Boca do cano do GLB no espaço do weaponGroup: flash e luz de disparo acompanham a calibração.
++    function ma37PlaceMuzzle() {
++      if (!arGLBGroup || arModelGroup !== arGLBGroup || getCurrentWeaponKey() !== 'ar' || !muzzleFlashMesh || !arGLBGroup.userData.muzzleLocal) return;
++      arGLBGroup.updateMatrix();
++      const m = arGLBGroup.userData.muzzleLocal.clone().applyMatrix4(arGLBGroup.matrix);
++      muzzleFlashMesh.position.set(m.x, m.y, m.z);
++      if (muzzleLight) muzzleLight.position.set(m.x, m.y, m.z);
++    }
+     function ma37CalBuildUI() {
+       const host = document.getElementById('ma37-cal-controls');
+       if (!host || host.dataset.built) return;
+@@ -1055,16 +1070,17 @@
+         row.innerHTML = `<label for="${id}">${label}</label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}"><output></output><button class="cal-step" type="button" aria-label="Diminuir">−</button><button class="cal-step" type="button" aria-label="Aumentar">+</button>`;
+         const slider = row.querySelector('input'), output = row.querySelector('output'), buttons = row.querySelectorAll('button');
+         const getVal = () => group === 'scale' ? ma37CalCurrent().scale : ma37CalCurrent()[group][axis];
++        const show = v => { slider.value = String(v); output.value = group === 'scale' ? v.toFixed(2) : (group === 'rotDeg' ? v.toFixed(0) : v.toFixed(3)); };
+         const setVal = v => {
+           v = Math.max(min, Math.min(max, Number(v)));
+           if (group === 'scale') ma37CalCurrent().scale = v; else ma37CalCurrent()[group][axis] = v;
+-          slider.value = String(v); output.value = group === 'scale' ? v.toFixed(2) : (group === 'rotDeg' ? v.toFixed(0) : v.toFixed(3));
+-          ma37CalApply(); ma37CalSave();
++          show(v); ma37CalApply(); ma37CalSave();
+         };
+         slider.addEventListener('input', () => setVal(slider.value));
+         buttons[0].addEventListener('click', () => setVal(getVal() - delta));
+         buttons[1].addEventListener('click', () => setVal(getVal() + delta));
+-        row._refresh = () => setVal(getVal());
++        // Abrir o painel / trocar de aba só redesenha os controles e não grava nada (senão os padrões ficariam "congelados" no localStorage).
++        row._refresh = () => show(getVal());
+         host.appendChild(row);
+       });
+       ma37CalRefreshUI();
+@@ -1109,6 +1125,17 @@
+       ma37CalReadSaved();
+       const toggle = document.getElementById('ma37-cal-toggle');
+       const panel = document.getElementById('ma37-cal-panel');
++      // O CAL fica fora de #game-container: aparece só enquanto o jogo está na tela e fecha ao voltar ao menu.
++      const gameEl = document.getElementById('game-container');
++      const syncCalVisibility = () => {
++        const inGame = !!gameEl && getComputedStyle(gameEl).display !== 'none';
++        document.body.classList.toggle('ma37-cal-on', inGame);
++        if (!inGame) { panel.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
++      };
++      if (gameEl && window.MutationObserver) {
++        new MutationObserver(syncCalVisibility).observe(gameEl, { attributes: true, attributeFilter: ['style', 'class'] });
++        syncCalVisibility();
++      } else document.body.classList.add('ma37-cal-on'); // sem MutationObserver: mantém o CAL sempre disponível
+       toggle.addEventListener('click', () => {
+         const open = panel.classList.toggle('open');
+         toggle.setAttribute('aria-expanded', String(open));
+@@ -1305,7 +1332,7 @@
+     // Viewmodel em primeira pessoa (Arma + Braço Esquerdo e Direito do Noble Six)
+     let fpRigGroup, weaponGroup, leftArmGroup, leftForearmGroup, rightArmGroup;
+     let arModelGroup, magnumModelGroup, plasmaModelGroup;
+-    let arFallbackGroup = null, ma37LoadToken = 0;
++    let arFallbackGroup = null, arGLBGroup = null, ma37LoadToken = 0; // arModelGroup aponta para UM deles (o MA37 ativo)
+     let muzzleLight, muzzleFlashMesh, ammoScreenTex, ammoScreenCanvas, ammoScreenCtx;
+ 
+     // Entidades 3D
+@@ -1702,51 +1729,58 @@
+       const normalizedSize = orientedSize.multiplyScalar(fitScale);
+       const root = new THREE.Group();
+       root.add(oriented);
+-      const screenWidth = THREE.MathUtils.clamp(normalizedSize.x * 0.68, 0.064, 0.108);
++      // Visor de munição: no root normalizado o cano aponta para +Z (a calibração gira ~180° em Y), então a coronha/traseira é -Z.
++      // Montado sobre o topo do receptor, logo atrás da mira (medido no 1.glb: ~14 mm atrás do centro; topo do receptor ~15 mm
++      // acima do centro), inclinado e de frente para o atirador. Reduzido (×0,6) para não cobrir a retícula.
++      const screenWidth = THREE.MathUtils.clamp(normalizedSize.x * 0.68, 0.064, 0.108) * 0.6;
+       const screenHeight = screenWidth * 0.9;
+-      root.add(createMA37AmmoDisplay(
+-        screenWidth,
+-        screenHeight,
+-        normalizedSize.y * 0.5 + 0.012,
+-        normalizedSize.z * 0.5 - normalizedSize.z * 0.2
+-      ));
+-      // Monta o pivot central na mesma zona ocupada pela MA37 procedural atual.
+-      root.position.set(0, -0.03, -0.31);
++      const ammoDisplay = createMA37AmmoDisplay(screenWidth, screenHeight, 0, 0);
++      ammoDisplay.position.set(0, normalizedSize.y * 0.236 + screenHeight * 0.5 * Math.cos(0.68) + 0.004, -normalizedSize.z * 0.0707);
++      ammoDisplay.rotation.set(0.68, Math.PI, 0);
++      root.add(ammoDisplay);
++      // Boca do cano (extremo +Z, na altura do cano): referência do flash/luz de disparo (ver ma37PlaceMuzzle).
++      root.userData.muzzleLocal = new THREE.Vector3(0, normalizedSize.y * 0.167, normalizedSize.z * 0.5);
++      // Pose inicial = encaixe calibrado (o CAL a reaplica logo após a carga).
++      root.position.set(MA37_POS.x, MA37_POS.y, MA37_POS.z);
++      root.rotation.set(MA37_ROT.x, MA37_ROT.y, MA37_ROT.z);
++      root.scale.setScalar(MA37_SCALE);
+       root.name = 'MA37_GLTF_Normalized';
+       root.userData.normalizedBounds = normalizedSize;
+       return root;
+     }
+ 
++    // O 1.glb é carregado por caminho relativo: precisa estar na MESMA pasta do index.html (raiz do repo no GitHub Pages).
+     function loadMA37GLB(targetWeaponGroup, loadToken) {
+-      if (!THREE.GLTFLoader) {
+-        console.warn('[MA37] GLTFLoader indisponível; mantendo o modelo procedural.');
+-        return;
+-      }
+-      const loader = new THREE.GLTFLoader();
+-      loader.load('./1.glb', gltf => {
+-        if (loadToken !== ma37LoadToken || targetWeaponGroup !== weaponGroup) return;
+-        try {
+-          const sourceModel = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+-          if (!sourceModel) throw new Error('Cena GLB vazia.');
+-          const loadedRoot = styleMA37GLB(sourceModel);
+-          targetWeaponGroup.add(loadedRoot);
+-          if (arFallbackGroup) arFallbackGroup.visible = false;
+-          arModelGroup = loadedRoot;
+-          ma37CalApply();
+-          updateWeaponModelVisibility();
+-          updateWeaponScreenTexture();
+-          console.info('[MA37] ./1.glb carregado; modelo procedural mantido como fallback.');
+-        } catch (error) {
+-          console.warn('[MA37] Falha ao preparar ./1.glb; usando fallback procedural.', error);
+-          if (arFallbackGroup) arFallbackGroup.visible = true;
+-        }
+-      }, undefined, error => {
+-        // Ignora respostas atrasadas de uma campanha/viewmodel anterior.
+-        if (loadToken !== ma37LoadToken || targetWeaponGroup !== weaponGroup) return;
+-        // O fallback já está visível desde a criação do viewmodel: nenhum erro de rede deixa a tela preta.
+-        console.warn('[MA37] Não foi possível carregar ./1.glb; usando MA37 procedural.', error);
+-        if (arFallbackGroup) arFallbackGroup.visible = true;
+-      });
++      // Resposta atrasada de uma campanha/viewmodel anterior é ignorada em qualquer desfecho.
++      const isCurrent = () => loadToken === ma37LoadToken && targetWeaponGroup === weaponGroup;
++      // Qualquer falha: remove o que o GLB tenha deixado na cena e deixa o procedural (já presente) como ÚNICO MA37 ativo.
++      const useFallback = (reason, error) => {
++        if (!isCurrent()) return;
++        console.warn('[MA37] ' + reason + '; usando MA37 procedural.', error || '');
++        if (arGLBGroup && arGLBGroup.parent) arGLBGroup.parent.remove(arGLBGroup);
++        arGLBGroup = null;
++        arModelGroup = arFallbackGroup;
++        updateWeaponModelVisibility(); // só mostra o procedural se a arma equipada for a MA37
++      };
++      if (!THREE.GLTFLoader) { useFallback('GLTFLoader indisponível'); return; }
++      try {
++        new THREE.GLTFLoader().load('./1.glb', gltf => {
++          if (!isCurrent()) return;
++          try {
++            const sourceModel = gltf.scene || (gltf.scenes && gltf.scenes[0]);
++            if (!sourceModel) throw new Error('Cena GLB vazia.');
++            const loadedRoot = styleMA37GLB(sourceModel); // lança antes de mexer na cena se o GLB for inválido
++            if (arGLBGroup && arGLBGroup.parent) arGLBGroup.parent.remove(arGLBGroup); // nunca dois GLB no viewmodel
++            targetWeaponGroup.add(loadedRoot);
++            arGLBGroup = loadedRoot;
++            arModelGroup = loadedRoot;      // o GLB passa a ser o MA37 ativo...
++            ma37CalApply();                 // ...com o encaixe calibrado...
++            updateWeaponModelVisibility();  // ...e o procedural é ocultado (nunca dois grupos MA37 visíveis)
++            updateWeaponScreenTexture();
++            console.info('[MA37] ./1.glb carregado; MA37 procedural oculto (mantido só como fallback).');
++          } catch (error) { useFallback('Falha ao preparar ./1.glb', error); }
++        }, undefined, error => useFallback('Não foi possível carregar ./1.glb', error));
++      } catch (error) { useFallback('Falha ao iniciar o GLTFLoader', error); }
+     }
+ 
+     // ==================== EXPANSÃO 3: Plasma Pistol, Needler, granadas Frag/Plasma, Drop Shield ====================
+@@ -2320,9 +2354,10 @@
+       });
+       const plasmaGlow = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+ 
+-      // 1. MA37: o modelo procedural aparece imediatamente; o GLB só o substitui após validar a carga.
++      // 1. MA37: o modelo procedural aparece imediatamente; o GLB só o substitui após validar a carga (e então o procedural é ocultado).
+       ma37LoadToken++;
+       arFallbackGroup = createProceduralMA37Fallback();
++      arGLBGroup = null;
+       arModelGroup = arFallbackGroup;
+       weaponGroup.add(arFallbackGroup);
+       loadMA37GLB(weaponGroup, ma37LoadToken);
+@@ -2395,14 +2430,15 @@
+ 
+     function updateWeaponModelVisibility() {
+       const key = getCurrentWeaponKey();
+-      if (arModelGroup) arModelGroup.visible = (key === 'ar');
++      // MA37: exatamente UM grupo ativo (GLB ou procedural) e só com a MA37 equipada; o outro fica sempre oculto.
++      [arFallbackGroup, arGLBGroup].forEach(g => { if (g) g.visible = (key === 'ar') && g === arModelGroup; });
+       if (magnumModelGroup) magnumModelGroup.visible = (key === 'magnum');
+       if (plasmaModelGroup) plasmaModelGroup.visible = (key === 'plasma_rifle');
+       if (swordModelGroup) swordModelGroup.visible = (key === 'energy_sword');
+       if (leftArmGroup) leftArmGroup.visible = key !== 'energy_sword';
+       if (pistolModelGroup) pistolModelGroup.visible = (key === 'plasma_pistol');
+       if (needlerModelGroup) needlerModelGroup.visible = (key === 'needler');
+-      { const mz = { ar: -0.78, magnum: -0.42, plasma_rifle: -0.5, plasma_pistol: -0.43, needler: -0.46 }[key]; if (mz && muzzleFlashMesh) { muzzleFlashMesh.position.z = mz; if (muzzleLight) muzzleLight.position.z = mz; } }
++      { const mz = { ar: -0.78, magnum: -0.42, plasma_rifle: -0.5, plasma_pistol: -0.43, needler: -0.46 }[key]; if (mz && muzzleFlashMesh) { muzzleFlashMesh.position.set(0, 0.03, mz); if (muzzleLight) muzzleLight.position.set(0, 0.05, mz); } }
+ 
+       // Ajusta posição da mão esquerda de apoio conforme o tipo de arma
+       if (leftForearmGroup) {
+@@ -2412,6 +2448,8 @@
+           leftForearmGroup.position.set(0.17, -0.005, -0.205);
+         }
+       }
++      ma37CalSyncArm();  // com o GLB ativo, reaplica o desvio de calibração da mão de apoio (não se perde a cada atualização da HUD)
++      ma37PlaceMuzzle(); // flash/luz de disparo na boca do cano do GLB
+     }
+ 
+     function updateWeaponScreenTexture() {
