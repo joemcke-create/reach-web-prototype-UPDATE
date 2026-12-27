@@ -5326,6 +5326,7 @@
     if (blades) blades.forEach(b => b.g.dispose());
     tex.forEach(t => t.dispose());
   }
+  RX.falconModel = falconModel; RX.freeFalcon = freeFalcon; RX.FALCON_FLOOR = FLOOR; // reaproveitados pelo Capítulo 1
   const oStart = startIntro;
   startIntro = function () {
     oStart();
@@ -5577,6 +5578,604 @@
     }
   };
   ['menuMove', 'menuPick'].forEach(n => { const o = window[n]; if (o) window[n] = a => { if (!busy) o(a); }; });
+})();
+</script>
+<script>
+/* ===== reach:ch1 (cenário) — vale nublado, vila, casa da emboscada e complexo do relé ===== */
+(function () {
+  'use strict';
+  const RX = window.RX || (window.RX = {});
+  const W = RX.ch1World = {};
+  const isCh1 = () => window._chapter !== 2;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // casa elevada: porta ao sul (degraus), janela ao norte, porta a leste com a escada de saída
+  const H = W.HOUSE = { x0: -24, x1: -16, z0: 0, z1: 8, F: 1.6, H: 3.0 };
+  const DOOR = W.DOOR = { x0: -21.5, x1: -18.5 }, SIDE = W.SIDE = { z0: 1.4, z1: 4.6, x1: -12 }, FRONT = W.FRONT = { z1: 11.6 };
+  let walls = [], solids = [];
+
+  W.floor = function (x, z) {
+    if (x >= H.x0 && x <= H.x1 && z >= H.z0 && z <= H.z1) return H.F;
+    if (x >= DOOR.x0 && x <= DOOR.x1 && z > H.z1 && z <= FRONT.z1) return H.F * (1 - (z - H.z1) / (FRONT.z1 - H.z1));
+    if (z >= SIDE.z0 && z <= SIDE.z1 && x > H.x1 && x <= SIDE.x1) return H.F * (1 - (x - H.x1) / (SIDE.x1 - H.x1));
+    return 0;
+  };
+  W.inside = (x, z) => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1;
+  const rectDist2 = (r, x, z) => { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1); return dx * dx + dz * dz; };
+
+  const oFloorY = floorY;
+  floorY = function (x, z) { const y = oFloorY(x, z); return isCh1() ? Math.max(y, W.floor(x, z)) : y; };
+  const oColl = checkCollision;
+  checkCollision = function (x, z, r) {
+    if (oColl(x, z, r)) return true;
+    if (!isCh1()) return false;
+    for (let i = 0; i < walls.length; i++) if (rectDist2(walls[i], x, z) < r * r) return true;
+    return false;
+  };
+  // plasma não atravessa parede (a abertura da janela deixa passar)
+  const oProj = updateProjectilesAndGrenades;
+  updateProjectilesAndGrenades = function (dt) {
+    oProj(dt);
+    if (!isCh1()) return;
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i].mesh.position;
+      for (let k = 0; k < solids.length; k++) {
+        const s = solids[k];
+        if (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && p.y > s.y0 && p.y < s.y1) { scene.remove(projectiles[i].mesh); projectiles.splice(i, 1); break; }
+      }
+    }
+  };
+
+  // ---------- construção ----------
+  let mats = null;
+  const std = (color, roughness, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: roughness === undefined ? 0.9 : roughness, metalness: 0.04 }, extra || {}));
+  function box(w, h, d, m, x, y, z) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; scene.add(b); return b; }
+  function slab(x0, x1, z0, z1, y0, y1, m, opts) { // bloco por limites; registra colisão de movimento e de tiro
+    box(x1 - x0, y1 - y0, z1 - z0, m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const r = { x0, x1, z0, z1, y0, y1 };
+    if (!opts || opts.walk !== false) walls.push(r);
+    if (!opts || opts.shot !== false) solids.push(r);
+  }
+
+  function ambushHouse() {
+    const { x0, x1, z0, z1, F } = H, top = F + H.H, t = 0.15, P = mats.plaster, N = { walk: false };
+    // fundação e piso (só visual: a altura vem de W.floor)
+    box(x1 - x0, F - 0.06, z1 - z0, mats.stone, (x0 + x1) / 2, (F - 0.06) / 2, (z0 + z1) / 2);
+    box(x1 - x0, 0.12, z1 - z0, mats.wood, (x0 + x1) / 2, F - 0.06, (z0 + z1) / 2);
+    // parede norte com janela
+    walls.push({ x0, x1, z0: z0 - t, z1: z0 + t });
+    slab(x0, x1, z0 - t, z0 + t, F, F + 0.95, P, N);
+    slab(x0, DOOR.x0, z0 - t, z0 + t, F + 0.95, top, P, N);
+    slab(DOOR.x1, x1, z0 - t, z0 + t, F + 0.95, top, P, N);
+    slab(DOOR.x0, DOOR.x1, z0 - t, z0 + t, F + 2.35, top, P, N);
+    box(3.2, 0.1, 0.5, mats.wood, (DOOR.x0 + DOOR.x1) / 2, F + 0.99, z0);
+    // sul (porta), oeste e leste (porta lateral)
+    slab(x0, DOOR.x0, z1 - t, z1 + t, F, top, P); slab(DOOR.x1, x1, z1 - t, z1 + t, F, top, P);
+    slab(DOOR.x0, DOOR.x1, z1 - t, z1 + t, F + 2.4, top, P, N);
+    slab(x0 - t, x0 + t, z0, z1, F, top, P);
+    slab(x1 - t, x1 + t, z0, SIDE.z0, F, top, P); slab(x1 - t, x1 + t, SIDE.z1, z1, F, top, P);
+    slab(x1 - t, x1 + t, SIDE.z0, SIDE.z1, F + 2.4, top, P, N);
+    // base sólida para os pés das paredes
+    walls.push({ x0: x0 - t, x1: x0 + t, z0, z1 });
+    // forro e telhado
+    box(x1 - x0 + 0.2, 0.12, z1 - z0 + 0.2, mats.wood, (x0 + x1) / 2, top + 0.02, (z0 + z1) / 2);
+    [-1, 1].forEach(s => { const r = box(x1 - x0 + 1, 0.18, 5.0, mats.roof, (x0 + x1) / 2, top + 1.0, (z0 + z1) / 2 + s * 2.15); r.rotation.x = s * 0.44; });
+    // degraus da frente e escada lateral, com corrimãos
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const h = F * (1 - (i + 0.5) / n), dz = (FRONT.z1 - z1) / n, dx = (SIDE.x1 - x1) / n;
+      box(DOOR.x1 - DOOR.x0, h, dz, mats.wood, (DOOR.x0 + DOOR.x1) / 2, h / 2, z1 + dz * (i + 0.5));
+      box(dx, h, SIDE.z1 - SIDE.z0, mats.stone, x1 + dx * (i + 0.5), h / 2, (SIDE.z0 + SIDE.z1) / 2);
+    }
+    [DOOR.x0, DOOR.x1].forEach(x => {
+      walls.push({ x0: x - 0.08, x1: x + 0.08, z0: z1, z1: FRONT.z1 - 0.2 });
+      const r = box(0.1, 0.1, Math.hypot(FRONT.z1 - z1, F), mats.wood, x, F / 2 + 0.95, (z1 + FRONT.z1) / 2); r.rotation.x = Math.atan2(F, FRONT.z1 - z1);
+    });
+    [SIDE.z0, SIDE.z1].forEach(z => {
+      walls.push({ x0: x1, x1: SIDE.x1 - 0.2, z0: z - 0.08, z1: z + 0.08 });
+      const r = box(Math.hypot(SIDE.x1 - x1, F), 0.1, 0.1, mats.wood, (x1 + SIDE.x1) / 2, F / 2 + 0.95, z); r.rotation.z = -Math.atan2(F, SIDE.x1 - x1);
+    });
+    // mobília simples
+    box(1.6, 0.1, 0.9, mats.wood, x0 + 1.4, F + 0.8, z1 - 2.0);
+    [-0.65, 0.65].forEach(d => box(0.1, 0.8, 0.7, mats.wood, x0 + 1.4 + d, F + 0.4, z1 - 2.0));
+    walls.push({ x0: x0 + 0.5, x1: x0 + 2.3, z0: z1 - 2.5, z1: z1 - 1.5 });
+    box(0.8, 0.8, 0.8, mats.wood, x0 + 0.8, F + 0.4, z0 + 1.0);
+    // marcador da janela
+    const mk = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
+    mk.position.set((DOOR.x0 + DOOR.x1) / 2, F + 1.65, z0 + 0.35); mk.visible = false; scene.add(mk); W.windowMark = mk;
+  }
+
+  function cottage(x, z, w, d) {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+    slab(x0, x1, z0, z1, 0, 2.9, mats.plaster);
+    box(w + 0.1, 0.5, d + 0.1, mats.stone, x, 0.25, z);
+    [-1, 1].forEach(s => { const r = box(w + 0.8, 0.16, d * 0.62, mats.roof, x, 3.4, z + s * d * 0.25); r.rotation.x = s * 0.46; });
+    const face = x < 0 ? x1 + 0.02 : x0 - 0.02;
+    box(0.06, 2.0, 1.1, mats.wood, face, 1.0, z);
+    [-1, 1].forEach(s => box(0.06, 0.8, 0.9, mats.glow, face, 1.6, z + s * d * 0.3));
+    box(0.5, 1.3, 0.5, mats.stone, x - w * 0.3, 3.9, z - d * 0.2);
+  }
+
+  function rock(x, z, s, mat) {
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat);
+    m.position.set(x, groundH(x, z) + s * 0.45, z); m.rotation.set(rnd(0, 1.5), rnd(0, 6), rnd(0, 1.5)); m.scale.y = 0.75;
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+    colliders.push({ x, z, r: s * 0.88 });
+  }
+
+  // zonas que ficam livres de árvores, rochas e capim alto
+  const CLEAR = [{ x0: -29, x1: -9, z0: -5, z1: 16 }, { x0: -27, x1: 27, z0: 20, z1: 62 }, { x0: -28, x1: -5, z0: -24, z1: 0 }, { x0: -24, x1: 24, z0: -94, z1: -58 }];
+  const blocked = (x, z, m) => CLEAR.some(r => rectDist2(r, x, z) < m * m);
+
+  const oProps = buildEnvironmentProps;
+  buildEnvironmentProps = function () {
+    if (!isCh1()) return oProps();
+    walls = []; solids = [];
+    mats = { plaster: std(0x8f8676), stone: std(0x55534d), roof: std(0x3f342d), wood: std(0x554231), glow: new THREE.MeshBasicMaterial({ color: 0xffd59a }), metal: std(0x5d6872, 0.45, { metalness: 0.6 }) };
+    ambushHouse();
+    cottage(-23, 42, 7, 6); cottage(21, 29, 7, 6); cottage(21, 46, 6, 6);
+    const rm = std(0x50565c, 0.95, { flatShading: true });
+    [[-6.5, -27, 1.6], [7, -31, 1.8], [-10, -46, 2.1], [9.5, -52, 1.8], [13, -12, 2.4], [-31, -14, 3.2], [31, -30, 3.6], [-30, -40, 3.0], [33, 8, 3.4], [-34, 26, 3.8], [34, 56, 3.0], [-32, 58, 3.3]].forEach(r => rock(r[0], r[1], r[2], rm));
+    // fardos e caixotes como cobertura
+    [[4.5, 14], [-4.5, -14], [5, -44], [-5, -62]].forEach(c => { box(1.6, 1.0, 1.1, mats.wood, c[0], 0.5, c[1]); colliders.push({ x: c[0], z: c[1], r: 0.95 }); });
+
+    // Relé de Visegrad e complexo
+    relayBeacon = new THREE.Group();
+    const M = mats.metal, part = (geo, y, z, rx) => { const m = new THREE.Mesh(geo, M); m.position.set(0, y, z || 0); if (rx) m.rotation.x = rx; relayBeacon.add(m); return m; };
+    part(new THREE.CylinderGeometry(1.25, 1.55, 1.3, 12), 0.65); part(new THREE.CylinderGeometry(0.2, 0.28, 4.6, 12), 2.8);
+    part(new THREE.ConeGeometry(1.1, 0.6, 16, 1, true), 4.5, 0.35, Math.PI * 0.65);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); orb.position.y = 5.1; orb.name = 'beaconOrb'; relayBeacon.add(orb);
+    relayBeacon.position.set(0, 0, -82); scene.add(relayBeacon); colliders.push({ x: 0, z: -82, r: 1.45 });
+    [-15, 15].forEach(x => { slab(x - 4, x + 4, -82, -72, 0, 3.6, mats.stone); box(8.4, 0.3, 10.4, mats.metal, x, 3.75, -77); [-2, 2].forEach(k => box(0.06, 0.8, 1.2, mats.glow, x > 0 ? x - 4.03 : x + 4.03, 2.2, -77 + k)); });
+    [[-7.5, -65], [7.5, -65]].forEach(c => slab(c[0] - 2, c[0] + 2, c[1] - 0.35, c[1] + 0.35, 0, 1.15, mats.metal));
+    box(0.35, 11, 0.35, mats.metal, 9, 5.5, -88); [7, 9.5].forEach(y => box(2.6, 0.12, 0.12, mats.metal, 9, y, -88));
+    // postes da vila
+    [[-9, 33], [9, 20], [-8, -2]].forEach(p => { box(0.16, 3.4, 0.16, mats.wood, p[0], 1.7, p[1]); lamp(p[0], 3.5, p[1]); colliders.push({ x: p[0], z: p[1], r: 0.2 }); });
+  };
+
+  function inst(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; }
+  const oOpen = buildOpenWorld;
+  buildOpenWorld = function () {
+    if (!isCh1()) return oOpen();
+    const D = new THREE.Object3D(), q = gfx().trees;
+    // pinheiros
+    const N = Math.round(190 * q);
+    const tiers = [[new THREE.CylinderGeometry(0.16, 0.26, 1.8, 6), 0x35261b, 0.9], [new THREE.ConeGeometry(1.45, 2.4, 8), 0x1d302a, 2.6], [new THREE.ConeGeometry(1.1, 2.1, 8), 0x22372e, 3.95], [new THREE.ConeGeometry(0.72, 1.8, 8), 0x294034, 5.15]];
+    const trees = tiers.map(t => { const m = inst(t[0], std(t[1], 0.95), N); m.castShadow = true; return m; });
+    for (let i = 0, tries = 0; i < N && tries < N * 8; tries++) {
+      const x = rnd(17, 76) * (Math.random() < 0.5 ? -1 : 1), z = rnd(-105, 80), s = rnd(0.75, 1.65);
+      if (blocked(x, z, 1.5 * s)) continue;
+      const ry = rnd(0, 6.3);
+      tiers.forEach((t, k) => { D.position.set(x, groundH(x, z) + t[2] * s, z); D.rotation.set(0, ry, 0); D.scale.setScalar(s); D.updateMatrix(); trees[k].setMatrixAt(i, D.matrix); });
+      if (Math.abs(x) < 40) colliders.push({ x, z, r: 0.45 * s });
+      i++;
+    }
+    // afloramentos rochosos nas encostas
+    const R = Math.round(120 * gfx().rocks), rocks = inst(new THREE.DodecahedronGeometry(1, 0), std(0xffffff, 0.97, { flatShading: true }), R);
+    for (let i = 0; i < R; i++) {
+      const x = rnd(34, 86) * (Math.random() < 0.5 ? -1 : 1), z = rnd(-105, 80), s = Math.random() < 0.22 ? rnd(2.2, 4.6) : rnd(0.5, 1.6);
+      D.position.set(x, groundH(x, z) + s * 0.3, z); D.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); D.scale.set(s * rnd(0.9, 1.6), s * rnd(0.5, 0.9), s * rnd(0.9, 1.4)); D.updateMatrix();
+      rocks.setMatrixAt(i, D.matrix); rocks.setColorAt(i, new THREE.Color().setHSL(0.09, 0.05, rnd(0.24, 0.42)));
+      if (Math.abs(x) < 46 && s > 1.1 && !blocked(x, z, s)) colliders.push({ x, z, r: s * 0.9 });
+    }
+    rocks.castShadow = rocks.receiveShadow = true;
+    // capim seco: tufos de três lâminas
+    const tuft = new THREE.BufferGeometry(), v = [];
+    [0, 2.1, 4.2].forEach((a, k) => { const c = Math.cos(a), s = Math.sin(a), lean = 0.12 + k * 0.05; v.push(c * 0.05 - s * 0.05, 0, s * 0.05 + c * 0.05, c * 0.05 + s * 0.05, 0, s * 0.05 - c * 0.05, c * (0.05 + lean), 0.42 + k * 0.08, s * (0.05 + lean)); });
+    tuft.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); tuft.computeVertexNormals();
+    const G = Math.round(1500 * q), grass = inst(tuft, std(0xffffff, 1, { side: THREE.DoubleSide }), G);
+    for (let i = 0; i < G; i++) {
+      let x = rnd(6, 58) * (Math.random() < 0.5 ? -1 : 1); const z = rnd(-92, 66);
+      if (x > H.x0 - 1 && x < SIDE.x1 + 1 && z > H.z0 - 1 && z < FRONT.z1 + 1) x = -x;
+      D.position.set(x, groundH(x, z), z); D.rotation.set(0, rnd(0, 6.3), 0); D.scale.setScalar(rnd(0.7, 1.5)); D.updateMatrix();
+      grass.setMatrixAt(i, D.matrix); grass.setColorAt(i, new THREE.Color().setHSL(rnd(0.11, 0.14), rnd(0.38, 0.55), rnd(0.34, 0.5)));
+    }
+  };
+
+  // ---------- clima: céu fechado, névoa baixa, luz fria e terra ---------- 
+  function overcast() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#566473'); g.addColorStop(0.42, '#76858f'); g.addColorStop(0.52, '#8b98a3'); g.addColorStop(1, '#8593a0'); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 420; i++) {
+      const px = Math.random() * 1024, py = rnd(10, 240), r = rnd(26, 95), t = Math.random() < 0.5 ? '164,175,186' : '68,80,94', rg = x.createRadialGradient(px, py, 0, px, py, r);
+      rg.addColorStop(0, 'rgba(' + t + ',0.24)'); rg.addColorStop(1, 'rgba(' + t + ',0)'); x.fillStyle = rg; x.fillRect(px - r, py - r, 2 * r, 2 * r);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  W.theme = function () {
+    scene.fog = new THREE.FogExp2(0x8593a0, 0.0135); scene.background = new THREE.Color(0x8593a0);
+    const c = new THREE.Color(), dirt = new THREE.Color(0.27, 0.215, 0.15), mud = new THREE.Color(0.15, 0.115, 0.085), straw = new THREE.Color(0.5, 0.42, 0.21), grey = new THREE.Color(0.33, 0.34, 0.35);
+    const hide = [];
+    scene.children.forEach(o => {
+      if (o.isLight) {
+        if (o === window._dl) { o.color.setHex(0xc9d6e6); o.intensity = 1.55; o.position.set(30, 46, 18); if (o.shadow) o.shadow.radius = 3; }
+        else if (o.isHemisphereLight || o.intensity === 0.6) { o.color.setHex(0xaab8c6); if (o.groundColor) o.groundColor.setHex(0x2b251d); o.intensity = 0.85; }
+        else { o.color.setHex(0x8faec6); o.intensity = 0.3; }
+        return;
+      }
+      if (!o.isMesh || !o.geometry) return;
+      const m = o.material, type = o.geometry.type;
+      if (Math.abs(o.position.z + 175) < 1) hide.push(o); // planeta e anel somem sob o céu fechado
+      else if (type === 'CircleGeometry' && Math.abs(m.color.r - 0xcb / 255) < 0.01) hide.push(o); // manchas de neve
+      else if (o.renderOrder === -10 && m.map) { m.map.dispose(); m.map = overcast(); m.needsUpdate = true; }
+      else if (o.isInstancedMesh && type === 'ConeGeometry' && m.fog === false) m.color.setHex(0x5f6e78); // serras ao fundo
+      else if (type === 'PlaneGeometry' && m.vertexColors) {
+        const p = o.geometry.attributes.position, col = o.geometry.attributes.color;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), z = p.getZ(i), h = p.getY(i), n = 0.5 + 0.3 * Math.sin(x * 0.13 + z * 0.09) + 0.2 * Math.sin(x * 0.27 - z * 0.21), ax = Math.abs(x);
+          c.copy(dirt).lerp(mud, THREE.MathUtils.clamp((7.5 - ax + (n - 0.5) * 6) * 0.35, 0, 1));
+          c.lerp(straw, THREE.MathUtils.clamp((ax - 11 + (n - 0.5) * 22) * 0.12, 0, 1));
+          c.lerp(grey, THREE.MathUtils.clamp((ax - 56) * 0.07 + h * 0.06, 0, 1));
+          col.array[i * 3] = c.r; col.array[i * 3 + 1] = c.g; col.array[i * 3 + 2] = c.b;
+        }
+        col.needsUpdate = true;
+      } else if (type === 'PlaneGeometry' && Math.abs(m.color.r - 0x36 / 255) < 0.01) { m.color.setHex(0x2a2018); m.roughness = 1; }
+    });
+    hide.forEach(o => { o.visible = false; });
+    snowLayers.forEach(L => { L.p.visible = false; });
+    fogBanks.forEach(f => { f.userData.y = rnd(0.3, 1.2); f.position.y = f.userData.y; f.userData.o = rnd(0.16, 0.28); f.material.color.setHex(0x9aa8b3); });
+  };
+  const oSnow = updateSnow;
+  updateSnow = function (dt, t) {
+    if (!isCh1()) return oSnow(dt, t);
+    fogBanks.forEach((f, i) => { f.position.x = f.userData.x + Math.sin(t * 0.07 + i) * 3.5; f.material.opacity = f.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + i)); });
+  };
+})();
+</script>
+<script>
+/* ===== reach:ch1 (roteiro) — inserção, sinalizador, fuga das aves, moradores, emboscada e relé ===== */
+(function () {
+  'use strict';
+  const RX = window.RX, W = RX && RX.ch1World; if (!W) return;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const isCh1 = () => window._chapter !== 2;
+  const H = W.HOUSE, FLOOR = RX.FALCON_FLOOR || 0.72, FLIGHT = 11;
+  const BEACON = { x: -13, z: 37 }, CIV = { x: 14, z: 26.5 };
+  let C = null; // estado do capítulo
+
+  const member = n => nobleTeam.find(s => s.name === n);
+  const banner = t => { document.getElementById('objective-banner').textContent = t; };
+  const say = (name, msg) => C.lines.push([name, msg]);
+  const std = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness: roughness === undefined ? 0.85 : roughness, metalness: 0.05 });
+  function mesh(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || scene).add(m); return m; }
+
+  // ---------- aeronaves ----------
+  function craft() {
+    const G = new THREE.Group(), rotors = []; let real = false;
+    try {
+      const f = RX.falconModel && RX.falconModel();
+      if (f) { G.add(f.root); f.rotors.forEach(r => rotors.push({ o: r, axis: 'z', k: r.userData.dir })); real = true; }
+    } catch (e) { console.warn('[GLB] falcon → transporte simples', e); }
+    if (!real) { // transporte genérico de reserva
+      const hull = std(0x3d463c, 0.7), dark = std(0x23282a, 0.6);
+      const part = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z, G);
+      part(2.6, 0.16, 3.4, hull, 0, FLOOR - 0.08, 0); part(2.6, 0.2, 3.2, hull, 0, FLOOR + 2.2, 0);
+      part(1.6, 1.2, 1.4, hull, 0, FLOOR + 0.5, -2.4); part(0.5, 0.5, 3.2, hull, 0, FLOOR + 1.8, 3.1);
+      [-1.25, 1.25].forEach(x => part(0.1, 2.1, 0.1, dark, x, FLOOR + 1.05, 1.5));
+      [-2.7, 2.7].forEach(x => { const r = new THREE.Group(); r.position.set(x, FLOOR + 2.5, 0); mesh(new THREE.BoxGeometry(3.4, 0.05, 0.22), dark, 0, 0, 0, r); mesh(new THREE.BoxGeometry(0.22, 0.05, 3.4), dark, 0, 0, 0, r); G.add(r); rotors.push({ o: r, axis: 'y', k: x > 0 ? 1 : -1 }); part(1.6, 0.12, 0.5, hull, x * 0.7, FLOOR + 2.3, 0); });
+    }
+    scene.add(G);
+    return { G, rotors };
+  }
+  const spin = (c, dt) => c.rotors.forEach(r => { r.o.rotation[r.axis] += dt * 32 * r.k; });
+  function seat(name, c, ox, oz, ry) {
+    const s = member(name); if (!s) return;
+    const o = V3(ox, FLOOR, oz).applyAxisAngle(V3(0, 1, 0), c.G.rotation.y);
+    s.mesh.position.set(c.G.position.x + o.x, c.G.position.y + o.y, c.G.position.z + o.z);
+    s.mesh.rotation.set(0, ry + c.G.rotation.y, 0);
+  }
+  function seatAll() {
+    if (C.f1) { seat('JUN', C.f1, 0.9, -1.25, -Math.PI / 2); if (C.aboard.has('CARTER')) seat('CARTER', C.f1, 1.05, 0.85, -Math.PI / 2); }
+    if (C.f2 && C.aboard.has('KAT')) { seat('KAT', C.f2, 0.9, -1.0, -Math.PI / 2); seat('EMILE', C.f2, 0.9, 0.7, -Math.PI / 2); seat('JORGE', C.f2, -1.0, 0, Math.PI / 2); }
+  }
+
+  // ---------- sinalizador e moradores ----------
+  function buildBeacon() {
+    const g = new THREE.Group(); g.position.set(BEACON.x, 0.04, BEACON.z);
+    mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.5, 8), std(0x4b5563, 0.5), 0, 0.75, 0, g);
+    const lamp = mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a3c }), 0, 1.58, 0, g);
+    const ring = mesh(new THREE.RingGeometry(1.0, 1.15, 28), new THREE.MeshBasicMaterial({ color: 0xff7a45, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false }), 0, 0.05, 0, g);
+    ring.rotation.x = -Math.PI / 2;
+    // o morador, coberto por uma lona
+    const body = new THREE.Group(), cloth = std(0x5b6a6c, 1); body.position.set(1.4, 0, 0.6); body.rotation.y = 0.35; g.add(body);
+    mesh(new THREE.BoxGeometry(2.3, 0.04, 1.0), cloth, 0, 0.03, 0, body);
+    [[-0.78, 0.17, 0.17], [-0.3, 0.26, 0.2], [0.18, 0.22, 0.18], [0.66, 0.14, 0.13]].forEach(p => { const m = mesh(new THREE.SphereGeometry(1, 10, 8), cloth, p[0], 0.05, 0, body); m.scale.set(0.36, p[1], p[2] + 0.1); });
+    mesh(new THREE.BoxGeometry(0.55, 0.3, 0.35), std(0x8a5a1f), 0.55, 0.15, -0.8, g).rotation.y = -0.4; // caixa de ferramentas
+    scene.add(g); colliders.push({ x: BEACON.x, z: BEACON.z, r: 0.25 });
+    return { g, lamp, ring };
+  }
+  function buildCivilians() {
+    const skin = std(0xc59272), hair = std(0x3a2c22), legs = std(0x34312c);
+    return [[CIV.x + 1.2, CIV.z + 0.2, 0x7a5a3c, 1.0], [CIV.x + 1.6, CIV.z + 1.6, 0x56654a, 0.93], [CIV.x + 1.5, CIV.z - 1.3, 0x80505a, 0.96]].map((d, i) => {
+      const g = new THREE.Group(), coat = std(d[2]);
+      [-0.13, 0.13].forEach(x => mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.82, 8), legs, x, 0.41, 0, g));
+      mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.72, 10), coat, 0, 1.17, 0, g);
+      [-0.3, 0.3].forEach(x => mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.66, 7), coat, x, 1.16, 0, g).rotation.z = x * 0.5);
+      mesh(new THREE.SphereGeometry(0.16, 12, 10), skin, 0, 1.69, 0, g);
+      mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, 0, 1.72, -0.01, g);
+      g.position.set(d[0], 0.02, d[1]); g.scale.setScalar(d[3]); g.rotation.y = -Math.PI / 2 + (i - 1) * 0.25; scene.add(g);
+      colliders.push({ x: d[0], z: d[1], r: 0.32 });
+      return { g, ry: g.rotation.y };
+    });
+  }
+
+  // ---------- corredoras-de-crista: ave terrestre desta campanha (desenho próprio) ----------
+  function merge(parts) {
+    const pos = [], col = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+    parts.forEach(p => {
+      const g = p[0].toNonIndexed(); e.set(p[3][0], p[3][1], p[3][2]); q.setFromEuler(e);
+      m.compose(V3(p[1][0], p[1][1], p[1][2]), q, V3(p[2][0], p[2][1], p[2][2])); g.applyMatrix4(m); c.setHex(p[4]);
+      const a = g.attributes.position; for (let i = 0; i < a.count; i++) { pos.push(a.getX(i), a.getY(i), a.getZ(i)); col.push(c.r, c.g, c.b); }
+    });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); out.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    out.computeVertexNormals();
+    return out;
+  }
+  const BIRDS = 16;
+  function buildBirds() {
+    const ball = new THREE.SphereGeometry(1, 8, 6), cone = new THREE.ConeGeometry(1, 1, 5), rod = new THREE.CylinderGeometry(1, 1, 1, 5);
+    const body = merge([[ball, [0, 0, 0], [0.27, 0.25, 0.36], [0, 0, 0], 0x8a4b2a], [ball, [0, -0.07, 0.14], [0.2, 0.18, 0.22], [0, 0, 0], 0xc9a77a],
+      [rod, [0, 0.2, 0.3], [0.07, 0.24, 0.07], [0.6, 0, 0], 0x8a4b2a], [ball, [0, 0.33, 0.4], [0.13, 0.12, 0.14], [0, 0, 0], 0x1f7a78],
+      [cone, [0, 0.31, 0.56], [0.06, 0.18, 0.06], [Math.PI / 2, 0, 0], 0xd99a2b],
+      [cone, [0, 0.5, 0.36], [0.035, 0.24, 0.035], [-0.3, 0, 0], 0xe0632f], [cone, [-0.07, 0.47, 0.33], [0.03, 0.2, 0.03], [-0.55, 0, 0.45], 0x2fa39b], [cone, [0.07, 0.47, 0.33], [0.03, 0.2, 0.03], [-0.55, 0, -0.45], 0x2fa39b],
+      [cone, [0, 0.12, -0.44], [0.2, 0.34, 0.05], [-1.15, 0, 0], 0x2a3f4a]]);
+    const leg = merge([[rod, [0, -0.25, 0], [0.032, 0.5, 0.032], [0, 0, 0], 0x6b5a3a], [ball, [0, -0.5, 0.07], [0.06, 0.025, 0.12], [0, 0, 0], 0x6b5a3a]]);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true });
+    const parts = [body, leg, leg].map(g => { const m = new THREE.InstancedMesh(g, mat, BIRDS); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
+    return { parts, list: [], t: 0, D: new THREE.Object3D(), L: new THREE.Object3D() };
+  }
+  function flee() {
+    const B = C.birds; if (B.list.length) return;
+    for (let i = 0; i < BIRDS; i++) {
+      const side = i % 2 ? 1 : -1;
+      B.list.push({ x: side * (0.5 + Math.random() * 10) - 3, z: 2 + Math.random() * 18, vx: side * (0.6 + Math.random() * 2.2), vz: 6.5 + Math.random() * 2.8, ph: Math.random() * 6, s: 0.85 + Math.random() * 0.4 });
+    }
+    B.t = 0; B.parts.forEach(m => { m.visible = true; });
+  }
+  function updateBirds(dt) {
+    const B = C.birds; if (!B.list.length || B.done) return;
+    B.t += dt;
+    B.list.forEach((b, i) => {
+      for (let k = 0; k < colliders.length; k++) { // desvio simples
+        const c = colliders[k], dx = b.x - c.x, dz = b.z - c.z, lim = c.r + 1.1;
+        if (dx > lim || dx < -lim || dz > lim || dz < -lim) continue;
+        const d = Math.hypot(dx, dz) || 1; b.vx += dx / d * 14 * dt; b.x += dx / d * Math.max(0, c.r + 0.3 - d);
+      }
+      const px = b.x - player.pos.x, pz = b.z - player.pos.z; if (px * px + pz * pz < 9) b.vx += (px >= 0 ? 1 : -1) * 16 * dt;
+      b.vx = Math.max(-5, Math.min(5, b.vx));
+      let nx = b.x + b.vx * dt; const nz = b.z + b.vz * dt;
+      if (checkCollision(nx, nz, 0.3)) { b.vx = -b.vx; nx = b.x + b.vx * dt; }
+      b.x = Math.max(-52, Math.min(52, nx)); b.z = nz; b.ph += dt * 17;
+      const y = floorY(b.x, b.z), k = b.z > 66 ? 0.0001 : b.s, D = B.D, L = B.L;
+      D.position.set(b.x, y + (0.62 + Math.abs(Math.sin(b.ph)) * 0.08) * b.s, b.z); D.rotation.set(0.08, Math.atan2(b.vx, b.vz), 0); D.scale.setScalar(k); D.updateMatrix(); B.parts[0].setMatrixAt(i, D.matrix);
+      [-1, 1].forEach((s, n) => {
+        L.position.set(s * 0.13, -0.1, 0); L.rotation.set(Math.sin(b.ph + (n ? Math.PI : 0)) * 0.85, 0, 0); L.scale.setScalar(1); L.updateMatrix();
+        L.matrix.premultiply(D.matrix); B.parts[n + 1].setMatrixAt(i, L.matrix);
+      });
+    });
+    B.parts.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+    if (B.t > 9) { B.done = true; B.parts.forEach(m => { scene.remove(m); }); }
+  }
+
+  // ---------- início ----------
+  function begin() {
+    C = { stage: 'flight', t: 0, lines: [], lineT: 0.8, aboard: new Set(['CARTER', 'KAT', 'EMILE', 'JORGE', 'JUN']), held: false, wait: 0, wave: 0, look: 0, orbit: 0, gone: 0 };
+    C.f1 = craft(); C.f2 = craft();
+    C.beacon = buildBeacon(); C.civ = buildCivilians(); C.birds = buildBirds();
+    skyT = 1e9; // nada de cápsulas Covenant antes da emboscada
+    player.alUntil = performance.now() + 120000; player.yaw = -Math.PI / 2; player.pitch = -0.05;
+    fly(0);
+    say('CARTER', 'Noble, a vila é logo abaixo. Desçam atentos.');
+    say('JUN', 'Depois do desembarque eu fico no alto. Daqui enxergo o vale.');
+    banner('CAPÍTULO 1 • INSERÇÃO NA VILA');
+    updateEnemyCounterHUD();
+  }
+  function fly(dt) {
+    C.t += dt;
+    const k = Math.min(1, C.t / FLIGHT), e = k * k * (3 - 2 * k);
+    C.f1.G.position.set(-6 + Math.sin((1 - e) * 2.2) * 13, 0.3 + (1 - e) * 24, 52 + (1 - e) * 62);
+    const g = C.f1.G.position;
+    C.f2.G.position.set(g.x + 14 + Math.sin(C.t * 0.9) * 0.6 * (1 - e), g.y + Math.sin(C.t * 1.3) * 0.6 * (1 - e), g.z - 5 + Math.sin(C.t * 0.7) * (1 - e));
+    player.pos.set(g.x - 0.6, g.y + FLOOR + 1.3, g.z - 0.2); camera.position.copy(player.pos);
+    seatAll();
+    if (k >= 1) land();
+  }
+  function land() {
+    C.stage = 'beacon'; C.t = 0;
+    ['CARTER', 'KAT', 'EMILE', 'JORGE'].forEach(n => C.aboard.delete(n));
+    [['CARTER', -5.5, 45], ['KAT', 7, 43], ['EMILE', 10, 45], ['JORGE', 4.5, 41]].forEach(p => { const s = member(p[0]); if (s) { s.mesh.position.set(p[1], 0.02, p[2]); s.mesh.rotation.set(0, Math.PI, 0); } });
+    player.pos.set(-2.8, 1.75, 46); player.yaw = 0; player.pitch = -0.04; player.alUntil = 0; camera.position.copy(player.pos);
+    say('JUN', 'Falcon Um em vigia. Nenhum contato por enquanto.');
+    say('CARTER', 'Há um sinalizador ativo perto das casas. Noble Six, confira.');
+    banner('INVESTIGUE O SINALIZADOR JUNTO ÀS CASAS');
+  }
+
+  // ---------- emboscada e ondas ----------
+  const AMBUSH = [['grunt', -23, -9], ['grunt', -19, -12], ['grunt', -13, -10], ['elite', -17, -16], ['jackal', -9, -15]];
+  const DROP = [{ t: 'elite', x: -13, z: -19 }, { t: 'grunt', x: -17, z: -20 }, { t: 'grunt', x: -9, z: -20 }];
+  function ambush() {
+    C.stage = 'descend'; C.held = true; C.t = 0;
+    if (W.windowMark) W.windowMark.visible = false;
+    say('JUN', 'Contato! Covenant no pátio norte, e uma Phantom vindo baixa!');
+    say('CARTER', 'Six, desça pela escada lateral. Agora!');
+    C.lineT = 0;
+    AMBUSH.forEach(a => spawnCovenantEnemy(a[0], a[1], a[2]));
+    enemies.forEach(en => { en.mesh.position.y = floorY(en.mesh.position.x, en.mesh.position.z); en.mesh.lookAt(-20, en.mesh.position.y, 4); });
+    launchPhantom(DROP.map(d => Object.assign({}, d)));
+    updateEnemyCounterHUD(); beepWarn(320); skyT = 9;
+    banner('EMBOSCADA! DESÇA PELA ESCADA LATERAL');
+  }
+  function release() {
+    C.stage = 'combat'; C.held = false; C.wave = 1; C.wait = 0; missionStage = 1; sectorWave = 1;
+    say('EMILE', 'Até que enfim. Vamos pra cima!');
+    banner('COMBATE LIBERADO • LIMPE O PÁTIO NORTE');
+  }
+  const WAVES = {
+    combat: [[{ t: 'grunt', x: -6, z: -24 }, { t: 'jackal', x: 4, z: -22 }, { t: 'grunt', x: 0, z: -26 }, { t: 'elite', x: 5, z: -28 }, { t: 'grunt', x: -3, z: -21 }]],
+    relayDefend: [
+      [{ t: 'grunt', x: -4, z: -62 }, { t: 'grunt', x: 4, z: -63 }, { t: 'jackal', x: -8, z: -70 }, { t: 'jackal', x: 8, z: -70 }, { t: 'elite', x: 0, z: -72 }],
+      [{ t: 'zealot', x: 6, z: -74 }, { t: 'elite', x: -6, z: -74 }, { t: 'suicide_grunt', x: -4, z: -66 }, { t: 'suicide_grunt', x: 4, z: -66 }, { t: 'grunt', x: 0, z: -70 }]]
+  };
+  function cleared(dt) { // verdadeiro depois de um respiro sem hostis nem transporte
+    if (enemies.length > 0 || phantomJob) { C.wait = 0; return false; }
+    C.wait += dt; if (C.wait < 2.5) return false;
+    C.wait = 0; return true;
+  }
+  function sendWave(list) { launchPhantom(list.map(d => Object.assign({}, d))); }
+
+  // ---------- passo por quadro ----------
+  function falcons(dt) {
+    if (C.f1) spin(C.f1, dt);
+    if (C.f2) spin(C.f2, dt);
+    if (C.stage === 'flight') return;
+    if (C.f2) { // apoio: decola e sai de cena
+      C.gone += dt; const u = Math.max(0, C.gone - 1.5);
+      C.f2.G.position.y += u * 3.2 * dt; C.f2.G.position.z += u * 4 * dt; C.f2.G.position.x += u * 1.5 * dt;
+      if (u > 4.5) { scene.remove(C.f2.G); C.f2 = null; }
+    }
+    if (C.f1) {
+      const g = C.f1.G.position, px = g.x, pz = g.z;
+      if (C.retreat !== undefined) {
+        C.retreat += dt; g.z += (6 + C.retreat * 5) * dt; g.y += 4 * dt;
+        if (C.retreat > 6) { dropJun(); return; }
+      } else {
+        C.orbit += dt * 0.16;
+        const k = 1 - Math.exp(-dt * 0.55);
+        g.x += (-6 + Math.cos(C.orbit) * 15 - g.x) * k; g.y += (14 - g.y) * k; g.z += (16 + Math.sin(C.orbit) * 15 - g.z) * k;
+      }
+      const vx = g.x - px, vz = g.z - pz;
+      if (vx * vx + vz * vz > 1e-6) { let d = Math.atan2(-vx, -vz) - C.f1.G.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); C.f1.G.rotation.y += d * Math.min(1, dt * 1.5); }
+      seatAll();
+    }
+  }
+  function dropJun() {
+    scene.remove(C.f1.G); C.f1 = null;
+    const j = member('JUN');
+    if (j) { scene.remove(j.mesh); if (j.tagEl) j.tagEl.remove(); nobleTeam = nobleTeam.filter(s => s !== j); }
+    if (RX.freeFalcon) RX.freeFalcon();
+  }
+
+  function step(dt) {
+    const t = clock.getElapsedTime();
+    C.lineT -= dt;
+    if (C.lineT <= 0 && C.lines.length) { const l = C.lines.shift(); radio(l[0], l[1]); C.lineT = 3.2; }
+    falcons(dt);
+    if (C.stage === 'flight') { fly(dt); return; }
+    C.t += dt;
+    const P = player.pos;
+    C.beacon.lamp.visible = Math.sin(t * 6) > -0.2; C.beacon.ring.material.opacity = C.stage === 'beacon' ? 0.35 + 0.3 * Math.sin(t * 4) : 0.15;
+    C.civ.forEach((c, i) => { c.g.rotation.y = c.ry + Math.sin(t * 1.1 + i * 2) * 0.12; });
+    if (P.z < 33) flee();
+    updateBirds(dt);
+
+    if (C.stage === 'beacon') {
+      if (Math.hypot(P.x - BEACON.x, P.z - BEACON.z) < 4.6) {
+        C.stage = 'civilians'; C.t = 0;
+        say('KAT', 'O sinal é de um técnico da manutenção. Ele não resistiu.');
+        say('CARTER', 'Marquem o local. Jorge, fale com os moradores.');
+        banner('ACOMPANHE JORGE ATÉ OS MORADORES');
+      }
+    } else if (C.stage === 'civilians') {
+      if (!C.birdCall && C.birds.list.length) { C.birdCall = true; say('EMILE', 'Bicharada em disparada. Alguma coisa assustou o bando.'); say('JUN', 'Vejo daqui. Estão vindo todas do norte.'); }
+      const j = member('JORGE');
+      if (!C.talk && Math.hypot(P.x - CIV.x, P.z - CIV.z) < 9 && j && Math.hypot(j.mesh.position.x - CIV.x, j.mesh.position.z - CIV.z) < 4) {
+        C.talk = true;
+        say('JORGE', 'Calma, somos a UNSC. O que houve aqui ontem à noite?');
+        say('MORADORA', 'As luzes do relé apagaram antes da meia-noite. Depois vieram os clarões.');
+        say('JORGE', 'A senhora viu quem estava lá fora?');
+        say('MORADOR', 'Uns baixos, outros enormes. Andavam entre as casas sem pressa.');
+        say('JORGE', 'Tranquem as portas e fiquem longe das janelas. Deixem com a gente.');
+      }
+      if (C.talk && !C.lines.length && C.lineT <= 0) {
+        C.stage = 'house'; C.t = 0;
+        if (W.windowMark) W.windowMark.visible = true;
+        say('JUN', 'Daqui não enxergo atrás do celeiro. Use a janela da casa a oeste.');
+        banner('ENTRE NA CASA A OESTE E OLHE PELA JANELA (OU TOQUE EM USAR)');
+      }
+    } else if (C.stage === 'house') {
+      if (W.windowMark) W.windowMark.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+      const looking = W.inside(P.x, P.z) && P.z < H.z0 + 3.4 && Math.cos(player.yaw) > 0.8 && Math.abs(player.pitch) < 0.5;
+      C.look = looking ? C.look + dt : 0;
+      if (C.look > 0.8) ambush();
+    } else if (C.stage === 'descend') {
+      if (!W.inside(P.x, P.z) && W.floor(P.x, P.z) < 0.2) release();
+      else if (C.t > 8) { C.t = 0; say('CARTER', 'A escada do lado leste, Six. Vamos!'); }
+    } else if (C.stage === 'combat') {
+      if (cleared(dt)) {
+        const w = WAVES.combat[C.wave - 1];
+        if (w) { C.wave++; sectorWave = C.wave; say('JUN', 'Mais um transporte chegando. Preparem-se!'); sendWave(w); banner('REFORÇOS COVENANT NO PÁTIO NORTE'); }
+        else {
+          C.stage = 'advance'; C.retreat = 0;
+          say('JUN', 'Pátio limpo. Combustível no limite, vou reabastecer. O relé é com vocês.');
+          banner('AVANCE ATÉ O RELÉ DE VISEGRAD');
+        }
+      }
+    } else if (C.stage === 'advance') {
+      if (P.z < -46) {
+        C.stage = 'relayDefend'; C.wave = 0; C.wait = 2; missionStage = 3;
+        say('KAT', 'O relé está logo à frente. Segurem o perímetro enquanto preparo o console.');
+        banner('DEFENDA O PERÍMETRO DO RELÉ');
+      }
+    } else if (C.stage === 'relayDefend') {
+      if (cleared(dt)) {
+        const w = WAVES.relayDefend[C.wave];
+        if (w) { C.wave++; sectorWave = C.wave; sendWave(w); if (C.wave === 2) say('EMILE', 'Segunda leva, com um Zelote junto!'); }
+        else { C.stage = 'hold'; relayHoldUntil = clock.getElapsedTime() + 11; say('KAT', 'Preciso de alguns segundos para liberar o console.'); }
+      }
+    }
+  }
+
+  // ---------- ligação com o jogo ----------
+  const oInit = initGameWorld;
+  initGameWorld = function () {
+    if (C) { if ((C.f1 || C.f2) && RX.freeFalcon) RX.freeFalcon(); C = null; }
+    oInit();
+    if (renderer) renderer.toneMappingExposure = isCh1() ? 1.1 : 1.18;
+    if (!isCh1()) return;
+    W.theme(); begin();
+  };
+  const oSector = spawnCovenantSector1;
+  spawnCovenantSector1 = function (w) { if (!isCh1()) oSector(w); }; // nenhum Covenant antes da emboscada
+  const oAdvance = advanceWave;
+  advanceWave = function () { if (!C) oAdvance(); };
+  const oCh2 = updateCh2;
+  updateCh2 = function (dt) { if (!C || !isCh1()) return oCh2(dt); step(dt); };
+  const oNoble = updateNobleTeamAI;
+  updateNobleTeamAI = function (dt, elapsed) {
+    if (!C) return oNoble(dt, elapsed);
+    const full = nobleTeam, foes = enemies, j = member('JORGE');
+    const talking = C.stage === 'civilians' && j;
+    if (talking) { j.flankX = CIV.x - 2.2; j.zOffset = CIV.z - player.pos.z; } else if (j) { j.flankX = -12; j.zOffset = -4; }
+    const active = nobleTeam = full.filter(s => !C.aboard.has(s.name));
+    if (C.held) enemies = [];
+    try { oNoble(dt, elapsed); } finally { nobleTeam = nobleTeam === active ? full : nobleTeam; if (C.held) enemies = foes; }
+    if (talking && C.talk) { j.mesh.position.x = CIV.x - 1.2; j.mesh.position.z = CIV.z; j.mesh.rotation.y = Math.PI / 2; }
+  };
+  const oCov = updateCovenantAI;
+  updateCovenantAI = function (dt) {
+    if (!C || !C.held) return oCov(dt);
+    const keep = enemies.filter(en => !en.drop).map(en => [en, en.mesh.position.x, en.mesh.position.z]);
+    oCov(dt); // miram e se mexem no lugar, sem avançar, até o jogador descer
+    keep.forEach(k => { k[0].mesh.position.x = k[1]; k[0].mesh.position.z = k[2]; });
+  };
+  const oDmgE = damageEnemy;
+  damageEnemy = function (en, amount, isPlasma, fromPlayer) { if (C && C.held) return; return oDmgE(en, amount, isPlasma, fromPlayer); };
+  const oDmgP = damagePlayer;
+  damagePlayer = function (amount, cause) { if (C && C.held) return; return oDmgP(amount, cause); };
+  const oPlayer = updatePlayer;
+  updatePlayer = function (dt, elapsed) {
+    oPlayer(dt, elapsed);
+    if (!C || C.stage === 'flight') return;
+    player.pos.y += (1.75 + W.floor(player.pos.x, player.pos.z) - player.pos.y) * Math.min(1, dt * 14);
+    camera.position.y = player.pos.y + (player.jy || 0);
+  };
+  const oUse = interactAction;
+  interactAction = function () {
+    if (gameActive && C && C.stage === 'house' && W.inside(player.pos.x, player.pos.z) && player.pos.z < H.z0 + 3.4) { ambush(); return; }
+    return oUse();
+  };
+  RX.ch1State = () => C;
 })();
 </script>
 </body>
