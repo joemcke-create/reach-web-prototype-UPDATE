@@ -736,21 +736,7 @@
 
   <!-- ==================== MENU INICIAL (REFERÊNCIA HALO: REACH) ==================== -->
   <div id="main-menu">
-    <canvas id="menu-art"></canvas>
-    <div class="bungie-menu-box">
-      <div id="menu-main">
-      <button id="btn-start-campaign" class="bungie-item selected" onclick="openChapters(true)">INICIAR CAMPANHA</button>
-      <button id="btn-gfx-menu" class="bungie-item" onclick="cycleGfx()">GRÁFICOS: <span class="gfx-label">MÉDIO</span></button>
-      </div>
-      <div id="menu-chapters" style="display:none">
-      <p style="margin:0 0 4px 17px;font-size:11px;letter-spacing:.3em;color:#ffb36b">SELECIONE O CAPÍTULO</p>
-      <button class="bungie-item" onclick="window._chapter=1;openChapters(false);startCampaign()">CAPÍTULO 1</button>
-      <button class="bungie-item" onclick="window._chapter=2;openChapters(false);startCampaign()">CAPÍTULO 2: BASE SENTINELA</button>
-      <button class="bungie-item" onclick="openChapters(false)">VOLTAR</button>
-      </div>
-      <div class="bungie-footer-hint"><span class="vg-key">↕</span><span>Navegar</span><span class="vg-key">A</span><span>Selecionar</span></div>
-      <div id="menu-feedback" class="text-xs text-sky-300/90 tracking-widest uppercase h-4 mt-1"></div>
-    </div>
+    <div id="menu-feedback" style="display:none"></div>
   </div>
 
   <!-- ==================== TELA DO JOGO (3D FPS) ==================== -->
@@ -1569,7 +1555,7 @@
     }
     function padMenuTick() { // no menu: A inicia a campanha, Y troca o preset de gráficos
       const m = document.getElementById('main-menu');
-      if (m && getComputedStyle(m).display !== 'none' && !gameActive) { const gp = firstPad(); if (gp) { if (!PAD.active) { PAD.active = true; padBadge(true); } const n = performance.now(); if (padEdge(gp, 0, n)) menuPick(); if (padEdge(gp, 12, n)) menuMove(-1); if (padEdge(gp, 13, n)) menuMove(1); if (padEdge(gp, 3, n)) cycleGfx(); } }
+      if (m && getComputedStyle(m).display !== 'none' && !gameActive) { const gp = firstPad(); if (gp) { if (!PAD.active) { PAD.active = true; padBadge(true); } const n = performance.now(); if (padEdge(gp, 0, n)) menuPick(); if (padEdge(gp, 12, n)) menuMove(-1); if (padEdge(gp, 13, n)) menuMove(1); if (padEdge(gp, 1, n) && window.menuBack) menuBack(); if (padEdge(gp, 3, n) && window.RX && RX.menu) RX.menu.openCfg(); } }
       requestAnimationFrame(padMenuTick);
     }
     requestAnimationFrame(padMenuTick);
@@ -3661,7 +3647,7 @@
           en.fireCooldown = en.type === 'elite' ? (0.85 + Math.random() * 0.6) : (1.15 + Math.random() * 0.9);
           if (en.type === 'jackal') en.shieldOpen = 0.6;
           en.kick = 0.18;
-          playSound('plasma_shot');
+          if (window.RX && RX.snd) RX.snd.shot('plasma', en.mesh.position); else playSound('plasma_shot');
 
           const muzzle = (window.RX && RX.enemyMuzzle && RX.enemyMuzzle(en)) || en.mesh.position.clone().add(new THREE.Vector3(0, en.type === 'elite' ? 1.35 : 0.92, 0));
           let targetPos = aim.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.1, -0.25, (Math.random() - 0.5) * 1.1));
@@ -4103,15 +4089,20 @@
 
   const FILES = ['ma37.glb', 'dmr.glb', 'plasma_grenade.glb', 'wraith.glb', 'minor.glb', 'elite_ultra.glb', 'field_marshal.glb', 'general.glb', 'energy_sword.glb', 'falcon.glb', 'enemies_grunts.glb', 'm6g_magnum.glb', 'needler.glb', 'rock_boulder.glb', 'tree_tall.glb', 'tree_dead.glb',
     'noble_carter.glb', 'noble_emile.glb', 'noble_jorge.glb', 'noble_jun.glb', 'noble_kat.glb', 'noble_six.glb', 'phantom.glb',
-    'plasma_pistol.glb', 'plasma_rifle.glb'];
+    'plasma_pistol.glb', 'plasma_rifle.glb',
+    'enemies_jackal.glb', 'civilians_male.glb', 'civilian_sorvad.glb', 'warthog.glb', 'moa.glb', 'banshee.glb'];
+  // etapas depois dos downloads: tudo pronto antes de o jogador ver o menu
+  const STEPS = ['texturas do mapa', 'inimigos e animações', 'áudio', 'placa de vídeo'];
   // ordem de download: o que aparece primeiro na tela vem primeiro
   const ORDER = ['ma37.glb', 'm6g_magnum.glb', 'dmr.glb', 'plasma_grenade.glb', 'noble_six.glb', 'enemies_grunts.glb', 'minor.glb', 'elite_ultra.glb', 'field_marshal.glb', 'general.glb', 'plasma_pistol.glb', 'needler.glb',
     'plasma_rifle.glb', 'energy_sword.glb', 'phantom.glb', 'noble_kat.glb', 'noble_carter.glb', 'noble_jun.glb', 'noble_emile.glb',
-    'noble_jorge.glb', 'falcon.glb', 'wraith.glb', 'tree_tall.glb', 'rock_boulder.glb', 'tree_dead.glb'];
+    'noble_jorge.glb', 'falcon.glb', 'wraith.glb', 'tree_tall.glb', 'rock_boulder.glb', 'tree_dead.glb',
+    'enemies_jackal.glb', 'civilians_male.glb', 'civilian_sorvad.glb', 'warthog.glb', 'moa.glb', 'banshee.glb'];
   const ALT = { 'plasma_grenade.glb': 'plasma_granade.glb', 'civilians_male.glb': ['civilians _male.glb'], 'civilian_sorvad.glb': ['civilian_sotvad.glb'] }; // segundo nome aceito, caso o primeiro não exista
   const VIEW = /^(ma37|dmr|halo_m6g_magnum|m6g_magnum|energy_sword|plasma_pistol|plasma_rifle|needler|noble_six)\.glb$/;
   const STALL_MS = 18000, PARSE_MS = 20000, SOFT_LIMIT = 25e6, HARD_LIMIT = 30e6;
-  const st = {}; FILES.forEach(f => { st[f] = { s: 'pendente', frac: 0, why: '' }; });
+  const ROWS = FILES.concat(STEPS);
+  const st = {}; ROWS.forEach(f => { st[f] = { s: 'pendente', frac: 0, why: '' }; });
 
   const FULL = /^(m6g_magnum|rock_boulder|rock_cliff|tree_tall|tree_dead)\.glb$/; // procurados em ./models/ antes da raiz
 
@@ -4270,7 +4261,7 @@
     requestAnimationFrame(() => {
       pending = false; if (!ui) return;
       let sum = 0, fin = 0;
-      FILES.forEach(f => {
+      ROWS.forEach(f => {
         const S = st[f], end = S.s === 'ok' || S.s === 'fallback';
         if (end) fin++;
         sum += end ? 1 : S.s === 'processando' ? 0.92 : S.s === 'baixando' ? S.frac * 0.85 : 0;
@@ -4278,9 +4269,9 @@
         el.className = 'pl-item ' + S.s;
         el.lastChild.textContent = S.s === 'baixando' ? 'baixando ' + Math.round(S.frac * 100) + '%' : S.s === 'ok' ? 'OK' : S.s === 'fallback' ? 'fallback: ' + S.why : S.s;
       });
-      const pct = Math.round(100 * sum / FILES.length);
-      ui.bar.style.width = pct + '%'; ui.pct.textContent = pct + '%'; ui.count.textContent = fin + '/' + FILES.length;
-      if (FILES.some(f => st[f].s === 'fallback')) ui.skip.classList.add('on');
+      const pct = Math.round(100 * sum / ROWS.length);
+      ui.bar.style.width = pct + '%'; ui.pct.textContent = pct + '%'; ui.count.textContent = fin + '/' + ROWS.length;
+      if (ROWS.some(f => st[f].s === 'fallback')) ui.skip.classList.add('on');
     });
   }
   function closePreloader() {
@@ -4308,18 +4299,15 @@
       #preloader .ok{color:#86efac}
       #preloader .fallback{color:#fca5a5}
       #preloader button{visibility:hidden;margin-top:10px;background:transparent;border:1px solid rgba(220,235,255,.35);color:#b9c9da;border-radius:4px;padding:6px 16px;font:600 12px Rajdhani,sans-serif;letter-spacing:.12em}
-      #preloader button.on{visibility:visible}
-      #menu-bg{position:absolute;inset:0;z-index:1;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .6s}
-      #menu-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,6,14,.78),rgba(2,6,14,.25) 55%,rgba(2,6,14,.35)),radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
-      #menu-bg.on{opacity:1}`;
+      #preloader button.on{visibility:visible}`;
     document.head.appendChild(css);
     const root = document.createElement('div'); root.id = 'preloader';
     root.innerHTML = '<div class="pl-box"><div class="pl-sub">CARREGANDO MODELOS</div>' +
-      '<div class="pl-bar"><i></i></div><div class="pl-row"><span class="pl-pct">0%</span><span class="pl-count">0/' + FILES.length + '</span></div>' +
+      '<div class="pl-bar"><i></i></div><div class="pl-row"><span class="pl-pct">0%</span><span class="pl-count">0/' + ROWS.length + '</span></div>' +
       '<div class="pl-list"></div><button type="button">Entrar mesmo assim</button></div>';
     document.body.appendChild(root);
     const rows = {}, list = root.querySelector('.pl-list');
-    FILES.forEach(f => {
+    ROWS.forEach(f => {
       const d = document.createElement('div'); d.className = 'pl-item pendente';
       d.innerHTML = '<span></span><span>pendente</span>'; d.firstChild.textContent = f;
       list.appendChild(d); rows[f] = d;
@@ -4330,21 +4318,14 @@
     RX.preloading = true;
   }
 
-  // ---------- fundo decorativo do menu (não intercepta toque; se o .jpg não existir, fica a arte em canvas) ----------
-  function menuBackground() {
-    const menu = document.getElementById('main-menu'); if (!menu) return;
-    const bg = document.createElement('div'); bg.id = 'menu-bg';
-    menu.insertBefore(bg, menu.querySelector('.bungie-menu-box'));
-    const im = new Image();
-    im.onload = () => { bg.style.backgroundImage = 'url("./menu_reach.jpg")'; bg.classList.add('on'); };
-    im.src = './menu_reach.jpg';
-  }
-
-  buildPreloader(); menuBackground();
+  buildPreloader();
   // enquanto carrega, teclado/gamepad não acionam o menu escondido atrás do preloader
   ['menuMove', 'menuPick'].forEach(n => { const o = window[n]; if (o) window[n] = a => { if (!RX.preloading) o(a); }; });
-  Promise.allSettled(ORDER.map(load)).then(() => {
-    const bad = FILES.filter(f => st[f].s !== 'ok').length;
+  RX.step = (name, frac, state, why) => { const S = st[name]; if (!S) return; S.frac = frac; S.s = state || 'processando'; S.why = why || ''; draw(); };
+  // só começa as etapas finais depois que todos os módulos do jogo foram lidos
+  const parsed = new Promise(r => { if (document.readyState === 'complete') return r(); window.addEventListener('load', r); setTimeout(r, 4000); });
+  Promise.allSettled(ORDER.map(load)).then(() => parsed).then(() => RX.finishPreload && RX.finishPreload()).catch(e => console.warn('[preload]', e)).then(() => {
+    const bad = ROWS.filter(f => st[f].s !== 'ok').length;
     draw(); setTimeout(closePreloader, bad ? 1800 : 450);
   });
 })();
@@ -5065,7 +5046,9 @@
   function prop(key, length) {
     const g = new THREE.Group(), w = RX.weaponModel(key);
     if (w) {
-      w.yaw.rotation.y += Math.PI; w.yaw.scale.setScalar(length / Math.max(w.size.x, w.size.y, w.size.z)); g.add(w.yaw);
+      const def = RX.VW[key] && RX.VW[key].def;
+      if (!def || Math.cos(def.r[1] * Math.PI / 180) > 0) w.yaw.rotation.y += Math.PI; // boca do cano sempre em +Z
+      w.yaw.scale.setScalar(length / Math.max(w.size.x, w.size.y, w.size.z)); g.add(w.yaw);
     } else {
       const c = key === 'energy_sword' ? 0x67e8f9 : 0x5b21b6;
       const m = fbMats[c] || (fbMats[c] = new THREE.MeshBasicMaterial({ color: c }));
@@ -5088,6 +5071,74 @@
     return g;
   }
 
+  // ---------- empunhadura: a arma segue a mira e as duas mãos vão até ela (IK de dois ossos) ----------
+  // pontos em frações do comprimento da arma (+Z = boca do cano)
+  const HOLD = {
+    ar: { grip: [0, -0.07, -0.19], fore: [0, -0.08, 0.16], tip: [0, 0.01, 0.5], at: [0.06, -0.22, 0.24] },
+    dmr: { grip: [0, -0.05, -0.19], fore: [0, -0.04, 0.09], tip: [0, 0.02, 0.5], at: [0.06, -0.20, 0.22] },
+    magnum: { grip: [0, -0.10, -0.24], fore: [0.07, -0.15, -0.22], tip: [0, 0.18, 0.5], at: [0.13, -0.10, 0.40] }
+  };
+  const Hm = new THREE.Matrix4(), Hq = new THREE.Quaternion(), Hg = new THREE.Quaternion(), Hi = new THREE.Quaternion();
+  const UP = V3(0, 1, 0), ZERO = V3(0, 0, 0);
+  const wp = o => o.getWorldPosition(V3(0, 0, 0));
+  function reach(A, side, target, pole) {
+    const S = A.raw['arm' + side], E = A.raw['fore' + side], H = A.raw['hand' + side]; if (!S || !E || !H) return;
+    const s = wp(S), e = wp(E), h = wp(H), a = e.distanceTo(s), b = h.distanceTo(e);
+    const to = target.clone().sub(s), d = Math.min(a + b - 0.005, Math.max(Math.abs(a - b) + 0.02, to.length())); to.normalize();
+    const c = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)));
+    const bend = pole.clone().addScaledVector(to, -pole.dot(to)).normalize();
+    const elbow = to.clone().multiplyScalar(c * a).addScaledVector(bend, Math.sqrt(1 - c * c) * a).add(s);
+    worldRotate(S, new THREE.Quaternion().setFromUnitVectors(e.sub(s).normalize(), elbow.sub(s).normalize()));
+    const e2 = wp(E), h2 = wp(H);
+    worldRotate(E, new THREE.Quaternion().setFromUnitVectors(h2.sub(e2).normalize(), s.addScaledVector(to, d).sub(e2).normalize()));
+  }
+  function aimPoint(ent, from, fwd) {
+    const ok = en => en && !en.drop && enemies.indexOf(en) >= 0;
+    let foe = ok(ent.foe) ? ent.foe : null;
+    if (!foe) {
+      let best = 28;
+      for (const en of enemies) { if (!ok(en)) continue; const p = en.mesh.position, dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz); if (d < best && (dx * fwd.x + dz * fwd.z) / (d || 1) > 0.8) { best = d; foe = en; } }
+    }
+    return foe ? foe.mesh.position.clone().add(V3(0, 1.1, 0)) : null;
+  }
+  function friendAhead(ent, from, fwd) {
+    const hit = p => { const dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz); return d > 0.3 && d < 7 && (dx * fwd.x + dz * fwd.z) / d > 0.9; };
+    return hit(player.pos) || nobleTeam.some(o => o !== ent && o.mesh.visible && hit(o.mesh.position));
+  }
+  function holdWeapon(ent, A, dt) {
+    const g = A.weapon, H = A.hold; if (!g || !H || !A.raw.armR) return;
+    A.wrap.updateMatrixWorld(true);
+    A.wrap.getWorldQuaternion(Hq);
+    const k = A.height / 1.9, shoulder = wp(A.raw.armR);
+    const fwd = V3(0, 0, 1).applyQuaternion(Hq);
+    const grip = V3(H.at[0] * k, H.at[1] * k, H.at[2] * k).applyQuaternion(Hq).add(shoulder);
+    // direção no espaço do personagem: alvo à frente; sem alvo, guarda baixa; no veículo, cano para o piso
+    let dir = V3(0, -0.22, 1);
+    if (ent.seated) dir.set(0, -1, 0.55);
+    else if (!(ent.down > 0)) {
+      const t = aimPoint(ent, grip, fwd);
+      if (t) dir = t.sub(grip).normalize().applyQuaternion(Hi.copy(Hq).invert());
+      else if (friendAhead(ent, grip, fwd)) dir.set(0, -0.85, 0.55);
+    }
+    dir.normalize();
+    const yaw = Math.max(-0.75, Math.min(0.75, Math.atan2(dir.x, dir.z))), pitch = Math.max(-1.15, Math.min(0.6, Math.asin(Math.max(-1, Math.min(1, dir.y)))));
+    const want = V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const cur = A.aimDir || (A.aimDir = want.clone()); cur.lerp(want, Math.min(1, dt * 12)).normalize();
+    const world = cur.clone().applyQuaternion(Hq);
+    Hg.setFromRotationMatrix(Hm.lookAt(world, ZERO, UP));
+    const at = l => V3(l[0] * H.len, l[1] * H.len, l[2] * H.len).applyQuaternion(Hg);
+    const origin = grip.clone().sub(at(H.grip));
+    g.position.copy(origin.clone().applyMatrix4(Hm.copy(A.wrap.matrixWorld).invert()));
+    g.quaternion.copy(Hi.copy(Hq).invert()).multiply(Hg);
+    reach(A, 'R', grip.clone().addScaledVector(world, -0.07 * k), V3(-0.7, -1, -0.25).applyQuaternion(Hq));
+    reach(A, 'L', origin.add(at(H.fore)).addScaledVector(world, -0.04 * k), V3(0.8, -1, -0.1).applyQuaternion(Hq));
+  }
+  RX.allyMuzzle = function (s) { // ponta do cano, para o traçante e o clarão saírem da arma
+    const A = s.mesh.userData.rx; if (!A || !A.weapon || !A.hold || !A.wrap.visible) return null;
+    const H = A.hold; A.wrap.updateMatrixWorld(true);
+    return A.weapon.localToWorld(V3(H.tip[0] * H.len, H.tip[1] * H.len, H.tip[2] * H.len));
+  };
+
   // ---------- Noble Team ----------
   const oSpartan = createSpartanMesh;
   createSpartanMesh = function (color, visor, role = 'carter') {
@@ -5099,7 +5150,8 @@
       base.group.children.slice().forEach(c => { if (c !== shield) base.group.remove(c); });
       const UNSC = { carter: ['ar', 0.95], kat: ['magnum', 0.38], jun: ['dmr', 1.15], jorge: ['ar', 1.15], emile: ['ar', 0.95] }[role] || ['ar', 0.95];
       const real = RX.weaponModel(UNSC[0]), gun = real ? prop(UNSC[0], UNSC[1]) : allyRifle(role);
-      attachAt(A, gun, 'handR', V3(0.02, 0.02, UNSC[0] === 'magnum' ? 0.08 : 0.2)); A.weapon = gun;
+      gun.traverse(o => { if (o.isMesh) o.castShadow = high(); });
+      A.wrap.add(gun); A.weapon = gun; A.hold = Object.assign({ len: UNSC[1] }, HOLD[UNSC[0]]);
       A.wrap.updateMatrixWorld(true);
       base.group.add(A.wrap); base.group.userData.rx = A;
       base.leftLeg = new THREE.Object3D(); base.rightLeg = new THREE.Object3D();
@@ -5216,6 +5268,7 @@
     setBone(A, 'legL', lL, 0, 0, 22, dt); setBone(A, 'legR', lR, 0, 0, 22, dt); setBone(A, 'kneeL', kL, 0, 0, 22, dt); setBone(A, 'kneeR', kR, 0, 0, 22, dt);
     s.drop = damp(s.drop || 0, drop, 8, dt);
     A.wrap.position.y = Math.abs(Math.cos(s.ph)) * 0.045 * k - s.drop;
+    if (ally && A.hold) holdWeapon(ent, A, dt);
   }
 
   // ---------- colisão XZ (círculo) + altura do terreno ----------
@@ -5269,6 +5322,104 @@
       legL: [rnd(-0.6, 0.35), 0, rnd(0, 0.3)], legR: [rnd(-0.6, 0.35), 0, rnd(-0.3, 0)], kneeL: [rnd(0, 1.1), 0, 0], kneeR: [rnd(0, 1.1), 0, 0],
       head: [rnd(-0.6, 0.4), rnd(-0.8, 0.8), 0], spine: [rnd(-0.25, 0.2), rnd(-0.2, 0.2), 0] };
   }
+  // ---------- ragdoll articulado dos modelos .glb: 9 pontos (Verlet) com limites de junta ----------
+  // 0/1 quadris E/D · 2/3 ombros E/D · 4 cabeça · 5/6 pés E/D · 7/8 mãos E/D
+  const RADIUS = [0.17, 0.17, 0.17, 0.17, 0.17, 0.09, 0.09, 0.08, 0.08];
+  const LIMBS = [ // nome, ponto na raiz, ponto na ponta, abertura máxima, desvio lateral máximo p/ dentro e p/ fora
+    ['legL', 0, 5, 1.15, -0.18, 0.45], ['legR', 1, 6, 1.15, -0.18, 0.45], ['armL', 2, 7, 2.1, -0.3, 0.9], ['armR', 3, 8, 2.1, -0.3, 0.9]];
+  const vA = V3(0, 0, 0), vB = V3(0, 0, 0), vC = V3(0, 0, 0), mB = new THREE.Matrix4(), qT = new THREE.Quaternion(), qP = new THREE.Quaternion();
+  function frame(P, q) { // orientação do tronco a partir dos quadris e ombros
+    const up = vA.copy(P[2]).add(P[3]).sub(P[0]).sub(P[1]).normalize();
+    const side = vB.copy(P[2]).add(P[0]).sub(P[3]).sub(P[1]); side.addScaledVector(up, -side.dot(up)).normalize();
+    const fwd = vC.crossVectors(side, up);
+    return q.setFromRotationMatrix(mB.makeBasis(side, up, fwd));
+  }
+  function ragdoll(m, dir, power, blast) {
+    const R = m.userData.rxp; if (!R || !R.legL || !R.legR || !R.armL || !R.armR) return null;
+    m.updateMatrixWorld(true);
+    const s = m.scale.x, H = R.v.H, hipY = R.legL.position.y, hand = R.v.hand;
+    const at = (o, x, y, z) => o.localToWorld(V3(x, y, z));
+    const poseL = R.poseL || R.armL, poseR = R.poseR || R.armR;
+    const P = [R.legL.getWorldPosition(V3(0, 0, 0)), R.legR.getWorldPosition(V3(0, 0, 0)), R.armL.getWorldPosition(V3(0, 0, 0)), R.armR.getWorldPosition(V3(0, 0, 0)),
+      at(R.body, 0, H * 0.93, 0), at(R.legL, 0, -hipY + 0.05, 0), at(R.legR, 0, -hipY + 0.05, 0), at(poseL, -hand.x, hand.y, hand.z), at(poseR, hand.x, hand.y, hand.z)];
+    // vetor de repouso de cada membro no espaço do próprio pivô
+    const rest = [V3(0, -1, 0), V3(0, -1, 0), V3(-hand.x, hand.y, hand.z).applyQuaternion((R.poseL || R.armL).quaternion).normalize(), V3(hand.x, hand.y, hand.z).applyQuaternion((R.poseR || R.armR).quaternion).normalize()];
+    const links = [];
+    const link = (a, b) => links.push([a, b, P[a].distanceTo(P[b])]);
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) link(i, j);
+    LIMBS.forEach(l => link(l[1], l[2]));
+    // impulso: tiro empurra o peito para longe de quem atirou; explosão levanta e gira o corpo inteiro
+    const weight = blast ? [0.9, 0.9, 1.1, 1.1, 1.2, 0.7, 0.7, 1, 1] : [0.55, 0.55, 1.15, 1.15, 1.35, 0.1, 0.1, 0.6, 0.6];
+    const side = V3(-dir.z, 0, dir.x), twist = rnd(-0.7, 0.7), prev = P.map((p, i) => {
+      const v = dir.clone().multiplyScalar(power * weight[i]).addScaledVector(side, twist * (i % 2 ? 1 : -1) * weight[i]);
+      v.y += blast ? power * 0.75 * weight[i] : 0.5 * weight[i];
+      return p.clone().addScaledVector(v, -1 / 60);
+    });
+    const local = R.body.position, legs = R.legL.position.clone().add(R.legR.position).multiplyScalar(0.5);
+    return { R, P, prev, links, rest, s, hips: legs, floor: floorY(m.position.x, m.position.z), still: 0, acc: 0, local };
+  }
+  function ragStep(G, h) {
+    const P = G.P, Q = G.prev;
+    for (let i = 0; i < 9; i++) {
+      const p = P[i], q = Q[i], vx = (p.x - q.x) * 0.992, vy = (p.y - q.y) * 0.992, vz = (p.z - q.z) * 0.992;
+      q.copy(p); p.x += vx; p.y += vy - 17 * h * h; p.z += vz;
+    }
+    for (let it = 0; it < 5; it++) {
+      for (let k = 0; k < G.links.length; k++) {
+        const L = G.links[k], a = P[L[0]], b = P[L[1]]; vA.copy(b).sub(a); const d = vA.length() || 1e-6, f = (d - L[2]) / d * 0.5;
+        a.addScaledVector(vA, f); b.addScaledVector(vA, -f);
+      }
+      // limites das juntas: cada membro fica dentro de um cone em relação ao tronco
+      frame(P, qT); qP.copy(qT).invert();
+      for (let k = 0; k < 4; k++) {
+        const L = LIMBS[k], a = P[L[1]], b = P[L[2]], side = k % 2 ? -1 : 1;
+        const d = vA.copy(b).sub(a), len = d.length() || 1e-6; d.multiplyScalar(1 / len).applyQuaternion(qP);
+        let out = d.x * side; out = Math.max(L[4], Math.min(L[5], out)); d.x = out * side;
+        d.normalize();
+        const down = -d.y, min = Math.cos(L[3]);
+        if (down < min) { const h2 = Math.hypot(d.x, d.z) || 1e-6, want = Math.sqrt(1 - min * min); d.x *= want / h2; d.z *= want / h2; d.y = -min; }
+        d.applyQuaternion(qT).multiplyScalar(len).add(a); b.lerp(d, 0.6);
+      }
+      // chão, paredes e obstáculos
+      for (let i = 0; i < 9; i++) {
+        const p = P[i], q = Q[i];
+        let f = floorY(p.x, p.z); if (f - G.floor > 1.4) f = G.floor; // parede ou degrau alto: não sobe
+        f += RADIUS[i] * G.s;
+        if (p.y < f) { p.y = f; q.x = p.x - (p.x - q.x) * 0.55; q.z = p.z - (p.z - q.z) * 0.55; q.y = p.y - Math.min(0, q.y - p.y) * 0.12; }
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const p = P[i], q = Q[i];
+      if (checkCollision(p.x, p.z, 0.12) && !checkCollision(q.x, q.z, 0.12)) { p.x = q.x; p.z = q.z; }
+      unstickEnemy(p, 0.1);
+    }
+  }
+  function ragPose(G, m) {
+    const R = G.R, P = G.P;
+    frame(P, qT);
+    const root = R.body.parent; root.updateMatrixWorld(true);
+    root.matrixWorld.decompose(vA, qP, vB); const rs = vB.x || 1;
+    const hipMid = vC.copy(P[0]).add(P[1]).multiplyScalar(0.5);
+    const origin = G.hips.clone().multiplyScalar(rs).applyQuaternion(qT).negate().add(hipMid).sub(vA);
+    qP.invert(); origin.applyQuaternion(qP).multiplyScalar(1 / rs);
+    R.body.position.copy(origin); R.body.quaternion.copy(qP.multiply(qT)); R.body.scale.set(1, 1, 1);
+    const inv = qT.clone().invert();
+    LIMBS.forEach((l, k) => {
+      const d = vA.copy(P[l[2]]).sub(P[l[1]]).normalize().applyQuaternion(inv);
+      R[l[0]].quaternion.setFromUnitVectors(G.rest[k], d);
+    });
+  }
+  function ragUpdate(b, dt) {
+    const G = b.rag; G.acc = Math.min(0.1, G.acc + dt);
+    let moved = false;
+    while (G.acc >= 1 / 90) { ragStep(G, 1 / 90); G.acc -= 1 / 90; moved = true; }
+    if (!moved) return;
+    ragPose(G, b.m);
+    let v = 0; for (let i = 0; i < 9; i++) v = Math.max(v, G.P[i].distanceToSquared(G.prev[i]));
+    G.still = v < 4e-5 ? G.still + dt : 0;
+    if ((b.t > 1.5 && G.still > 0.35) || b.t > 5) b.settled = true;
+  }
+
   function removeBody(b) {
     scene.remove(b.m); if (b.prop) scene.remove(b.prop.o);
     if (window._fallenBodies) window._fallenBodies = window._fallenBodies.filter(o => o !== b.m);
@@ -5280,7 +5431,7 @@
     const dir = V3(m.position.x - from.x, 0, m.position.z - from.z);
     if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
     dir.normalize();
-    const power = blast ? 7 : Math.min(3.2, 1.2 + (amount || 0) / 120);
+    const power = blast ? 6.5 : Math.min(4.2, 1.7 + (amount || 0) / 90);
     const floor = floorY(m.position.x, m.position.z);
     m.quaternion.copy(q0); m.position.y = y0;
     const b = { m, A, t: 0, q0, axis: Y.clone().cross(dir).normalize(), a: 0.05, w: rnd(1, 2) + (blast ? 2.5 : 0), vx: dir.x * power, vz: dir.z * power,
@@ -5288,6 +5439,9 @@
     if (!A) ['armL', 'armR', 'legL', 'legR', 'head'].forEach(n => { const o = m.getObjectByName(n); if (o) b.parts.push({ o, x: o.rotation.x + rnd(-1, 1), z: o.rotation.z + rnd(-0.5, 0.5) }); });
     ['eliteShield', 'jackalShield'].forEach(n => { const o = m.getObjectByName(n); if (o) o.visible = false; });
     if (A) A.wrap.visible = true;
+    const R = m.userData.rxp;
+    b.rag = ragdoll(m, dir, power, !!blast);
+    if (R && R.gun && b.rag) R.gun.visible = false;
     if (A && A.weapon) { // a arma se solta da mão
       const w = A.weapon; A.weapon = null;
       m.updateMatrixWorld(true); scene.attach(w);
@@ -5311,7 +5465,8 @@
       if (!m.parent) { if (b.prop) scene.remove(b.prop.o); bodies.splice(i, 1); continue; }
       if (b.fall) { const f = b.fall; f.t += dt; const k = Math.min(1, f.t / 0.6); f.o.position.lerpVectors(f.from, f.to, k); f.o.position.y += Math.sin(k * Math.PI) * 0.7; f.o.rotation.x += dt * 9 * (1 - k); if (k >= 1) { f.o.position.copy(f.to); f.o.quaternion.copy(f.rq); b.fall = null; } }
       if (b.prop && !b.prop.rest) { const q = b.prop, o = q.o.position; q.vy -= 14 * dt; o.x += q.vx * dt; o.z += q.vz * dt; o.y += q.vy * dt; q.o.rotation.x += dt * 6; const g = floorY(o.x, o.z) + 0.07; if (o.y <= g) { o.y = g; q.rest = true; q.o.rotation.set(0, q.o.rotation.y, Math.PI / 2); } }
-      if (!b.settled) {
+      if (!b.settled && b.rag) ragUpdate(b, dt);
+      else if (!b.settled) {
         b.w += 9.5 * Math.sin(Math.min(1.5, b.a) + 0.12) * dt; b.a += b.w * dt;
         if (b.a >= 1.5) { b.a = 1.5; b.w = b.w > 1.6 ? -b.w * 0.22 : 0; }
         const drag = Math.exp(-3.5 * dt); p.x += b.vx * dt; p.z += b.vz * dt; b.vx *= drag; b.vz *= drag;
@@ -5559,7 +5714,15 @@
 
   // ---------- instâncias ----------
   function mesh(list, parent, shadow) { list.forEach(p => { const m = new THREE.Mesh(p.g, p.m); m.castShadow = shadow !== false && gfxName === 'ALTO'; parent.add(m); }); }
-  function build(key, variant) {
+  const ready = {}; // instâncias montadas na tela de carregamento, na fila dos pontos iniciais
+  function prebuild(key, count) {
+    const D = data[key]; if (!D || D.hog) return [];
+    const list = ready[key] || (ready[key] = []);
+    while (list.length < count) list.push(build(key, list.length, true));
+    return list;
+  }
+  function build(key, variant, fresh) {
+    if (!fresh && ready[key] && ready[key].length && data[key]) return ready[key].shift();
     const D = data[key]; if (!D) return null;
     if (D.hog) {
       const root = new THREE.Group(), turn = new THREE.Group(), inner = new THREE.Group(), wheels = [];
@@ -5592,7 +5755,7 @@
       else D.variants.forEach(v => Object.values(v.geo).forEach(l => l.forEach(p => p.g.dispose())));
     }
   }
-  RX.models = { manifest: MAN, need, build, free, has: k => !!data[k], data };
+  RX.models = { manifest: MAN, need, build, prebuild, ready, free, has: k => !!data[k], data };
 
   // ---------- Covenant ----------
   const KEY = { elite: 'minor', sword_elite: 'ultra', red_elite: 'marshal', zealot: 'marshal', general: 'general', grunt: 'grunt', suicide_grunt: 'grunt', jackal: 'jackal' };
@@ -5932,7 +6095,7 @@
       if (clip > 0) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} } // descarta a cena anterior
       opened = lastMove = performance.now(); lastTime = 0; padHeld = true;
       msg.textContent = 'CARREGANDO…';
-      v.muted = !!audioMuted;
+      v.muted = !!audioMuted; if (window.RX && RX.audio) v.volume = RX.audio.volume;
       v.src = clips[clip];
       start();
     }
@@ -6728,7 +6891,9 @@
       gunmetal: [0x4a545e], rust: [0x6a3a24], olive: [0x56603c], sack: [0x8b7a55], blue: [0x2f5f9e], red: [0xa8382a], blood: [0x3a0806], straw: [0xc2a14e], trunk: [0x4a3424]
     }[key];
     const metal = /metal|panelWhite/.test(key);
-    const m = own(new THREE.MeshStandardMaterial({ color: T[0], map: T[1] ? tex(T[1]) : null, roughness: metal ? 0.6 : 0.92, metalness: metal ? 0.3 : 0.02, flatShading: key === 'rock' }));
+    const spec = T || { bridgeRoad: [0xffffff, 'concrete'] }[key];
+    const m = own(new THREE.MeshStandardMaterial({ color: spec[0], map: spec[1] ? tex(spec[1]) : null, roughness: metal ? 0.6 : 0.92, metalness: metal ? 0.3 : 0.02, flatShading: key === 'rock' }));
+    if (RX.wcTextures) RX.wcTextures.apply(m, key); // texturas reais da pasta; sem o arquivo, fica a gerada
     return (mats[key] = m);
   }
   // versão para a malha fundida: cor por vértice (sombra de contato e variação de tom) + segunda amostra em outra escala
@@ -6736,8 +6901,9 @@
     const k = 'v:' + key; if (mats[k]) return mats[k];
     const m = own(mat(key).clone()); m.vertexColors = true;
     if (key === 'white') m.color.setHex(0xcfccc3); // branco puro estourava com a exposição
-    const avg = m.map && m.map.image && m.map.image.avg;
+    const rxTex = !!m.userData.rxTex, avg = rxTex ? m.userData.rxAvg : m.map && m.map.image && m.map.image.avg;
     if (avg) m.onBeforeCompile = sh => {
+      if (rxTex && RX.wcTextures) RX.wcTextures.opaque(sh);
       sh.uniforms.texAvg = { value: avg };
       sh.fragmentShader = 'uniform float texAvg;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= clamp(1.0 + 0.55 * (texture2D(map, vUv * 0.183 + vec2(0.37, 0.61)).g / texAvg - 1.0), 0.78, 1.2);');
     };
@@ -6800,7 +6966,7 @@
   function colorAt(x, z, y, slope, out, splat) {
     const p = info.p, d = info.d, n = noise(x * 0.075, z * 0.075), m = noise(x * 0.21, z * 0.21), f = noise(x * 0.53 + 17, z * 0.53);
     out.setHex(0x6f7a3c).lerp(tmp.setHex(0x93883f), sm(0.3, 0.52, n)).lerp(tmp.setHex(0xb08037), sm(0.55, 0.76, n)).lerp(tmp.setHex(0xa0602d), sm(0.72, 0.86, n));
-    let dirt = sm(0.62, 0.82, noise(x * 0.14 + 40, z * 0.14)) * 0.5, rk = 0;
+    let dirt = sm(0.62, 0.82, noise(x * 0.14 + 40, z * 0.14)) * 0.5, rk = 0, flag = 0, conc = 0;
     if (dirt > 0) out.lerp(tmp.setHex(0x8a7350), dirt);
     const surf = p ? p.surf : null;
     if (surf && d < 2.2) { // transição suave entre o piso da rota e o mato
@@ -6808,7 +6974,7 @@
       if (surf !== 'grass') {
         if (surf === 'road') c2.multiplyScalar(1 - 0.2 * (1 - sm(0.25, 0.95, Math.abs(info.lat - p.hw * 0.42)))); // sulcos das rodas
         out.lerp(c2, w);
-        if (surf === 'stone' || surf === 'concrete' || surf === 'stoneyard') rk = w * 0.85; else dirt = Math.max(dirt, w);
+        if (surf === 'stone' || surf === 'stoneyard') flag = w * 0.92; else if (surf === 'concrete') conc = w * 0.95; else dirt = Math.max(dirt, w);
       }
     }
     const steep = sm(0.55, 1.15, slope + (f - 0.5) * 0.35);
@@ -6817,26 +6983,30 @@
     if (bank > 0) { out.lerp(tmp.setHex(0x6d6553).lerp(tmp2.setHex(0x8d8169), f), bank); dirt = Math.max(dirt, bank); }
     if (y < -0.4) out.multiplyScalar(1 - 0.26 * sm(-0.4, -1.4, -y) - 0.26 * sm(0.4, 1.4, -y));
     out.multiplyScalar(0.93 + m * 0.09 + f * 0.05);
-    dirt = Math.min(dirt, 1 - rk);
-    splat[0] = Math.max(0, 1 - dirt - rk); splat[1] = dirt; splat[2] = rk;
+    flag = Math.min(flag, 1 - rk); conc = Math.min(conc, 1 - rk - flag); dirt = Math.min(dirt, 1 - rk - flag - conc);
+    splat[0] = Math.max(0, 1 - dirt - rk - flag - conc); splat[1] = dirt; splat[2] = rk; splat[3] = flag; // o que falta para 1 = concreto
   }
   const tmp = new THREE.Color(), tmp2 = new THREE.Color();
   function groundMat() {
     const c = RX.wcDetail && RX.wcDetail(), t = c ? own(new THREE.CanvasTexture(c)) : null;
     if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
     const m = own(new THREE.MeshLambertMaterial({ vertexColors: true, map: t }));
+    if (RX.wcTextures && RX.wcTextures.ground(m)) return wetable(m);
     // três detalhes (capim, terra, rocha) numa só textura, em duas escalas para não repetir à vista
     m.onBeforeCompile = sh => {
-      sh.vertexShader = 'attribute vec3 splat;\nvarying vec3 vSplat;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n  vSplat = splat;');
+      sh.vertexShader = 'attribute vec4 splat;\nvarying vec3 vSplat;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n  vSplat = vec3(splat.x, splat.y, max(0.0, 1.0 - splat.x - splat.y));');
       sh.fragmentShader = 'varying vec3 vSplat;\n' + sh.fragmentShader.replace('#include <map_fragment>',
         '#ifdef USE_MAP\n  float d1 = dot(texture2D(map, vUv).rgb, vSplat) - 0.5;\n  float d2 = dot(texture2D(map, vUv * 0.163 + vec2(0.31, 0.57)).rgb, vSplat) - 0.5;\n  diffuseColor.rgb *= 1.0 + d1 * 0.62 + d2 * 0.5;\n#endif');
     };
+    return wetable(m);
+  }
+  function wetable(m) { // poças e escurecimento da chuva por cima do material do terreno
     const base = m.onBeforeCompile; m.onBeforeCompile = sh => { base(sh); if (RX.gfx) RX.gfx.wetGround(sh, m); };
     m.userData = { rxGround: true };
     return m;
   }
   function terrain() {
-    const m = groundMat(), color = new THREE.Color(), splat = [1, 0, 0];
+    const m = groundMat(), color = new THREE.Color(), splat = [1, 0, 0, 0];
     const N = CHUNK / STEP;
     for (let cx = TX0; cx < TX1; cx += CHUNK) for (let cz = TZ0; cz < TZ1; cz += CHUNK) {
       const mx = cx + CHUNK / 2, mz = cz + CHUNK / 2;
@@ -6846,13 +7016,13 @@
       // uma fileira extra em volta para calcular a inclinação nas emendas
       const W2 = N + 3, H = new Float32Array(W2 * W2), inf = [];
       for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { H[j * W2 + i] = terrainY(cx + (i - 1) * STEP, cz + (j - 1) * STEP); inf.push([info.p, info.d, info.lat]); }
-      const n = N + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), spl = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), nor = new Float32Array(n * n * 3), idx = [];
+      const n = N + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), spl = new Float32Array(n * n * 4), uv = new Float32Array(n * n * 2), nor = new Float32Array(n * n * 3), idx = [];
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const k = j * n + i, a = (j + 1) * W2 + i + 1, x = cx + i * STEP, z = cz + j * STEP, y = H[a];
         const gx = (H[a + 1] - H[a - 1]) / (2 * STEP), gz = (H[a + W2] - H[a - W2]) / (2 * STEP), L = Math.hypot(gx, 1, gz);
         info.p = inf[a][0]; info.d = inf[a][1]; info.lat = inf[a][2];
         colorAt(x, z, y, Math.hypot(gx, gz), color, splat);
-        pos.set([x, y, z], k * 3); col.set([color.r, color.g, color.b], k * 3); spl.set(splat, k * 3); uv.set([x * 0.23, z * 0.23], k * 2); nor.set([-gx / L, 1 / L, -gz / L], k * 3);
+        pos.set([x, y, z], k * 3); col.set([color.r, color.g, color.b], k * 3); spl.set(splat, k * 4); uv.set([x * 0.23, z * 0.23], k * 2); nor.set([-gx / L, 1 / L, -gz / L], k * 3);
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const a = j * n + i, b = a + 1, c = a + n, d = c + 1; // a diagonal segue o relevo (menos serrilhado)
@@ -6860,7 +7030,7 @@
       }
       const g = own(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('splat', new THREE.BufferAttribute(spl, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('splat', new THREE.BufferAttribute(spl, 4));
       g.setIndex(idx); g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh);
       chunks.push({ mesh, x: mx, z: mz });
@@ -6870,7 +7040,7 @@
   // ---------- pisos construídos (pontes, galerias, interiores) ----------
   function slab(p) {
     if (!p.built) return;
-    const top = bag(p.zone, p.surf), side = bag(p.zone, 'rockside'), lift = -(p.i % 9) * 0.004;
+    const top = bag(p.zone, p.zone === 'bridge' && p.surf === 'concrete' ? 'bridgeRoad' : p.surf), side = bag(p.zone, 'rockside'), lift = -(p.i % 9) * 0.004;
     const corner = (s, q) => { const x = p.cx + p.ux * s - p.uz * q, z = p.cz + p.uz * s + p.ux * q; return [x, primH(p, x, z) + lift, z]; };
     const cuts = [-p.hl]; if (p.h0 !== p.h1 && p.a < p.hl) cuts.push(-p.a, p.a); cuts.push(p.hl);
     const depth = p.skirt || (p.under ? 0.5 : 0.6), down = c => [c[0], c[1] - depth, c[2]];
@@ -7731,7 +7901,7 @@
     if (b.hostile && !gone && b.shot <= 0) {
       b.shot = 0.9 + Math.random() * 0.9;
       const aim = P().clone().add(V3((Math.random() - 0.5) * 2.4, -0.6, (Math.random() - 0.5) * 2.4));
-      spawnTracer(g.clone(), aim, 0x7ddcff); spawnImpactParticles(aim, 0x38bdf8, 3);
+      spawnTracer(g.clone(), aim, 0x7ddcff); spawnImpactParticles(aim, 0x38bdf8, 3); if (RX.snd) RX.snd.shot('plasma', g.clone());
       if (Math.random() < 0.5 && W.sight(g, P())) damagePlayer(9, 'Canhões de um Banshee');
     }
   }
@@ -7807,9 +7977,12 @@
         const q = s.foe.mesh.position;
         smoothLook(s, tgt.set(q.x, p.y, q.z), dt);
         s.fireCooldown -= dt;
-        if (s.fireCooldown <= 0) {
+        const tq = Math.hypot(q.x - p.x, q.z - p.z) || 1, f = V3(0, 0, 1).applyQuaternion(s.mesh.quaternion);
+        if (s.fireCooldown <= 0 && (f.x * (q.x - p.x) + f.z * (q.z - p.z)) / tq > 0.75) { // só atira já virado para o alvo
           s.fireCooldown = 0.6 + Math.random() * 0.7;
-          spawnTracer(p.clone().add(V3(0, 1.35, 0)), q.clone().add(V3((Math.random() - 0.5) * 0.6, 1.1, 0)), 0xfbbf24);
+          const mz = (RX.allyMuzzle && RX.allyMuzzle(s)) || p.clone().add(V3(0, 1.35, 0));
+          spawnFlash(mz, 0xffc870, 0.5); if (RX.snd) RX.snd.shot(s.name === 'KAT' ? 'magnum' : s.name === 'JUN' ? 'dmr' : 'ar', mz);
+          spawnTracer(mz, q.clone().add(V3((Math.random() - 0.5) * 0.6, 1.1, 0)), 0xfbbf24);
           damageEnemy(s.foe, 7, false, false);
         }
       } else if (post && !moving) smoothLook(s, tgt.set(post[2], p.y, post[3]), dt);
@@ -8420,7 +8593,7 @@
       moveCraft(D.a, 106 + Math.cos(a + 3.4) * 24, 24 + Math.sin(a * 1.7) * 2, -126 + Math.sin(a + 3.4) * 24, dt, 3);
       if (b && !b.fall) {
         D.shot -= dt;
-        if (D.shot <= 0) { D.shot = 0.45 + Math.random() * 0.5; const mine = Math.random() < 0.55; spawnTracer((mine ? D.a.G.position : b.g.position).clone(), (mine ? b.g.position : D.a.G.position).clone().add(V3(Math.random() * 3 - 1.5, Math.random() * 2, Math.random() * 3 - 1.5)), mine ? 0xfbbf24 : 0x7ddcff); }
+        if (D.shot <= 0) { D.shot = 0.45 + Math.random() * 0.5; const mine = Math.random() < 0.55; if (RX.snd) RX.snd.shot(mine ? 'turret' : 'plasma', (mine ? D.a.G.position : b.g.position).clone()); spawnTracer((mine ? D.a.G.position : b.g.position).clone(), (mine ? b.g.position : D.a.G.position).clone().add(V3(Math.random() * 3 - 1.5, Math.random() * 2, Math.random() * 3 - 1.5)), mine ? 0xfbbf24 : 0x7ddcff); }
         if (D.t > 17) downBanshee();
       } else if (D.end === undefined) D.end = D.t;
       if (D.end !== undefined) { D.a.G.position.y += (D.t - D.end) * 3; if (D.t > D.end + 6) { const c = D.a; S.duel = null; removeCraft(c); } }
@@ -8586,155 +8759,6 @@
   returnToMenu = function () { nv.style.display = 'none'; fade.style.opacity = '0'; hideMap(); oMenu(); };
   RX.wcState = () => S;
   RX.wcGo = name => { if (S) go(name); }; // salto de marco (usado nos testes)
-})();
-</script>
-<script>
-/* ---------- SFX por arquivos (./sfx/*.mp3 ou *.ogg) ----------
- * Substitui os osciladores antigos. Pool fixo de vozes, limite de sobreposição por som,
- * leve variação de pitch e silêncio quando o arquivo não existe. */
-(function () {
-  'use strict';
-  const RX = window.RX || (window.RX = {});
-  const VOICES = 14;
-  // vol: ganho • max: cópias simultâneas • gap: intervalo mínimo (s) • jit: variação de pitch • pri: quem pode roubar voz de quem
-  const DEF = {
-    ar_shot: { vol: 0.5, max: 4, gap: 0.05, jit: 0.05, pri: 3 },
-    dmr_shot: { vol: 0.65, max: 3, gap: 0.08, jit: 0.03, pri: 3 },
-    magnum_shot: { vol: 0.65, max: 3, gap: 0.08, jit: 0.04, pri: 3 },
-    plasma_shot: { vol: 0.32, max: 4, gap: 0.07, jit: 0.07, pri: 1 },
-    needler_shot: { vol: 0.35, max: 4, gap: 0.05, jit: 0.07, pri: 2 },
-    plasma_charge: { vol: 0.4, max: 1, gap: 0.3, jit: 0.02, pri: 3 },
-    plasma_overcharge: { vol: 0.55, max: 2, gap: 0.2, jit: 0.03, pri: 3 },
-    mortar_launch: { vol: 0.55, max: 2, gap: 0.2, jit: 0.05, pri: 2 },
-    explosion: { vol: 0.8, max: 3, gap: 0.09, jit: 0.08, pri: 4 },
-    reload: { vol: 0.45, max: 2, gap: 0.15, jit: 0.03, pri: 3 },
-    melee: { vol: 0.55, max: 2, gap: 0.15, jit: 0.06, pri: 3 },
-    sword_hum: { vol: 0.4, max: 2, gap: 0.2, jit: 0.04, pri: 2 },
-    shield_recharge: { vol: 0.3, max: 1, gap: 0.5, jit: 0.02, pri: 2 },
-    shield_break: { vol: 0.5, max: 2, gap: 0.1, jit: 0.05, pri: 3 },
-    hitmarker: { vol: 0.35, max: 2, gap: 0.04, jit: 0.04, pri: 2 },
-    radio: { vol: 0.35, max: 1, gap: 0.4, jit: 0.02, pri: 2 },
-    fuse_beep: { vol: 0.2, max: 2, gap: 0.05, jit: 0.02, pri: 1 },
-    alarm: { vol: 0.35, max: 1, gap: 0.5, jit: 0, pri: 2 },
-    door: { vol: 0.5, max: 2, gap: 0.3, jit: 0.04, pri: 2 },
-    dropship_loop: { vol: 0.5, max: 1, gap: 0, jit: 0, pri: 0 }
-  };
-  const raw = {}, buffers = {}, last = {};
-  let voices = null, master = null, loop = null;
-  const stats = { loaded: 0, missing: 0, played: 0, dropped: 0 };
-
-  function grab(name, ext) {
-    return fetch('./sfx/' + name + '.' + ext).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-  }
-  const fetched = Object.keys(DEF).map(name => {
-    if (typeof fetch !== 'function') { stats.missing++; return Promise.resolve(); }
-    return grab(name, 'mp3').catch(() => grab(name, 'ogg')).then(ab => { raw[name] = ab; decode(name); }).catch(() => { stats.missing++; });
-  });
-
-  function decode(name) {
-    const ab = raw[name];
-    if (!ab || !audioCtx) return;
-    delete raw[name];
-    const ok = b => { if (b && !buffers[name]) { buffers[name] = b; stats.loaded++; } };
-    const fail = () => { console.warn('[SFX] não decodificou', name); };
-    try { const p = audioCtx.decodeAudioData(ab, ok, fail); if (p && p.then) p.then(ok, fail); } catch (e) { fail(); }
-  }
-  function setup() {
-    if (voices || !audioCtx) return;
-    try {
-      master = audioCtx.createGain(); master.gain.value = 0.9;
-      let out = audioCtx.destination;
-      if (audioCtx.createDynamicsCompressor) { const c = audioCtx.createDynamicsCompressor(); c.connect(out); out = c; }
-      master.connect(out);
-      voices = [];
-      for (let i = 0; i < VOICES; i++) { const g = audioCtx.createGain(); g.connect(master); voices.push({ g, src: null, key: '', t: 0, end: 0, pri: 0 }); }
-    } catch (e) { voices = null; }
-  }
-  function pick(name, d, now) {
-    let free = null, same = null, sameN = 0, weak = null;
-    for (const v of voices) {
-      if (!v.src || v.end <= now) { if (!free) free = v; continue; }
-      if (v.key === name) { sameN++; if (!same || v.t < same.t) same = v; }
-      if (v.pri <= d.pri && (!weak || v.pri < weak.pri || (v.pri === weak.pri && v.t < weak.t))) weak = v;
-    }
-    if (sameN >= d.max) return same;
-    return free || weak;
-  }
-  function play(name, gain = 1, rate = 1) {
-    const d = DEF[name];
-    if (!d || !audioCtx || audioMuted) return false;
-    setup();
-    const buf = buffers[name];
-    if (!voices || !buf) return false;
-    const now = audioCtx.currentTime;
-    if (last[name] !== undefined && now - last[name] < d.gap) { stats.dropped++; return false; }
-    const v = pick(name, d, now);
-    if (!v) { stats.dropped++; return false; }
-    try {
-      if (v.src) { try { v.src.stop(); } catch (e) {} try { v.src.disconnect(); } catch (e) {} }
-      const src = audioCtx.createBufferSource(); src.buffer = buf;
-      const r = rate * (1 + (Math.random() * 2 - 1) * d.jit);
-      if (src.playbackRate) src.playbackRate.value = r;
-      v.g.gain.setValueAtTime(d.vol * gain, now);
-      src.connect(v.g); src.start(now);
-      v.src = src; v.key = name; v.t = now; v.pri = d.pri; v.end = now + buf.duration / r;
-      last[name] = now; stats.played++;
-      return true;
-    } catch (e) { return false; }
-  }
-  function stopLoop() {
-    if (!loop) return;
-    try { loop.src.stop(); } catch (e) {}
-    try { loop.src.disconnect(); loop.g.disconnect(); } catch (e) {}
-    loop = null;
-  }
-  function stopAll() {
-    stopLoop();
-    if (voices) voices.forEach(v => { if (v.src) { try { v.src.stop(); } catch (e) {} v.src = null; v.end = 0; } });
-  }
-
-  // ---------- troca os placeholders sintéticos do jogo ----------
-  const oInit = initAudio;
-  initAudio = function () {
-    try { oInit(); setup(); Object.keys(raw).forEach(decode); } catch (e) { console.warn('[SFX]', e); }
-  };
-  playSound = function (type) {
-    if (navigator.vibrate && !audioMuted && (type === 'hitmarker' || type === 'explosion')) navigator.vibrate(type === 'explosion' ? 28 : 10);
-    if (type === 'magnum_shot' && typeof getCurrentWeaponKey === 'function' && getCurrentWeaponKey() === 'dmr' && buffers.dmr_shot) type = 'dmr_shot';
-    play(type);
-  };
-  sfxTone = function (f0) {
-    const name = f0 === 1900 ? 'needler_shot' : f0 === 900 ? 'plasma_overcharge' : f0 === 520 ? 'mortar_launch' : f0 === 260 ? 'plasma_charge' : null;
-    if (name) play(name);
-  };
-  sfxBreak = function () { play('shield_break'); };
-  beepWarn = function (f) {
-    if (f === 1500) play('radio');
-    else if (f === 320 || f === 880) play('alarm');
-    else if (f !== 1900) play('fuse_beep', 1, Math.max(0.6, Math.min(1.8, f / 1000)));
-  };
-  setPhantomSound = function (v) {
-    try {
-      if (!audioCtx || audioMuted) v = 0;
-      if (v <= 0) { stopLoop(); return; }
-      setup();
-      const buf = buffers.dropship_loop;
-      if (!voices || !buf) return;
-      if (!loop) {
-        const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
-        src.buffer = buf; src.loop = true;
-        if (buf.duration > 2.6) { src.loopStart = 0.5; src.loopEnd = 2.5; } // trecho periódico: sem emenda audível
-        g.gain.value = 0; src.connect(g); g.connect(master); src.start();
-        loop = { src, g };
-      }
-      loop.g.gain.setTargetAtTime(Math.min(1, v) * DEF.dropship_loop.vol, audioCtx.currentTime, 0.15);
-    } catch (e) {}
-  };
-  const oMenuSfx = returnToMenu;
-  returnToMenu = function () { stopAll(); return oMenuSfx.apply(this, arguments); };
-
-  RX.sfx = { play, stopAll, stats, buffers, ready: Promise.all(fetched) };
-  if (audioCtx) initAudio();
 })();
 </script>
 <script>
@@ -9778,6 +9802,945 @@ float rxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
   };
   const oUpd = W.update;
   W.update = function (dt, t, S, inside) { const r = oUpd(dt, t, S, inside); const l = document.getElementById('rx-lens'); if (l && l.style) l.style.display = 'block'; return r; };
+})();
+</script>
+<script>
+/* ===== reach:audio — todo o som é sintetizado aqui dentro (Web Audio): não depende de pasta nem de internet =====
+ * Cada efeito é gerado uma vez num buffer (transiente + corpo + eco) e tocado com atenuação, filtro e pan pela distância.
+ * ./sfx/<nome>.mp3|ogg (ou ./) só entra como reserva se a síntese de um som falhar. */
+(function () {
+  'use strict';
+  const RX = window.RX || (window.RX = {});
+  const VOICES = 22;
+  const stats = { played: 0, dropped: 0, rendered: 0, failed: 0 };
+  const buffers = {}, last = {}, live = [];
+  let master = null, bus = null, SR = 44100;
+
+  // ---------- preferências ----------
+  const A = RX.audio = { volume: 0.85 };
+  try { const v = parseFloat(localStorage.getItem('rx_vol')); if (v >= 0 && v <= 1) A.volume = v; if (localStorage.getItem('rx_mute') === '1') audioMuted = true; } catch (e) {}
+  const save = () => { try { localStorage.setItem('rx_vol', A.volume); localStorage.setItem('rx_mute', audioMuted ? '1' : '0'); } catch (e) {} };
+  const label = () => { const b = document.getElementById('audio-toggle'); if (b) b.textContent = audioMuted ? 'ÁUDIO: OFF' : 'ÁUDIO: ON'; };
+  A.setVolume = v => { A.volume = Math.max(0, Math.min(1, v)); save(); gainNow(); };
+  A.setMuted = m => { audioMuted = !!m; save(); label(); gainNow(); };
+  function gainNow() { if (master && audioCtx) { const v = audioMuted ? 0 : A.volume; if (master.gain.setTargetAtTime) master.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04); else master.gain.value = v; } }
+
+  // ---------- oficina de síntese ----------
+  const TAU = Math.PI * 2;
+  let seed = 1234;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const noise = () => rnd() * 2 - 1;
+  const buf = s => new Float32Array(Math.ceil(s * SR));
+  // soma uma camada: f(t) devolve a amostra; atk = subida, dec = constante de queda (s)
+  function layer(out, at, dur, amp, atk, dec, f) {
+    const a = Math.floor(at * SR), n = Math.min(out.length - a, Math.ceil(dur * SR));
+    for (let i = 0; i < n; i++) { const t = i / SR; out[a + i] += amp * Math.min(1, t / (atk || 1e-4)) * Math.exp(-t / dec) * Math.min(1, (n - i) / 220) * f(t); }
+    return out;
+  }
+  const sweep = (f0, f1, k, shape) => { let ph = 0; return t => { ph += TAU * (f1 + (f0 - f1) * Math.exp(-t / k)) / SR; return shape ? shape(ph) : Math.sin(ph); }; };
+  const saw = ph => ((ph / TAU) % 1) * 2 - 1, square = ph => (Math.sin(ph) > 0 ? 1 : -1);
+  const low = fc => { let y = 0; const c = typeof fc === 'function' ? null : 1 - Math.exp(-TAU * fc / SR); return t => (y += (c === null ? 1 - Math.exp(-TAU * fc(t) / SR) : c) * (noise() - y)); };
+  const high = fc => { const l = low(fc); let prev = 0; return t => { const n = noise(); const y = n - l(t); prev = y; return y; }; };
+  const band = (lo, hi) => { let a = 0, b = 0; const c1 = 1 - Math.exp(-TAU * hi / SR), c2 = 1 - Math.exp(-TAU * lo / SR); return () => { a += c1 * (noise() - a); b += c2 * (a - b); return (a - b) * 2.2; }; };
+  function echo(x, taps) { // ecos curtos e abafados (vale/corredor)
+    const src = x.slice();
+    taps.forEach(([d, g, fc]) => { const o = Math.floor(d * SR), c = 1 - Math.exp(-TAU * fc / SR); let y = 0; for (let i = 0; i + o < x.length; i++) { y += c * (src[i] - y); x[i + o] += y * g; } });
+    return x;
+  }
+  function norm(x, peak) { let m = 0; for (let i = 0; i < x.length; i++) { x[i] = Math.tanh(x[i] * 1.15); m = Math.max(m, Math.abs(x[i])); } if (m) for (let i = 0; i < x.length; i++) x[i] *= peak / m; return x; }
+  function seamless(x, fade) { // emenda o fim no começo: laço sem estalo
+    const f = Math.floor(fade * SR), n = x.length - f, out = x.slice(0, n);
+    for (let i = 0; i < f; i++) { const k = i / f; out[i] = x[i] * k + x[n + i] * (1 - k); }
+    return out;
+  }
+
+  function gun(o) { // estampido: estalo, corpo grave, ar quente e eco
+    const x = buf(o.len);
+    layer(x, 0, 0.012, o.crack, 0.0002, 0.003, high(2500));
+    layer(x, 0, 0.16, 1, 0.0008, o.thumpDec, sweep(o.f0, o.f1, 0.022));
+    layer(x, 0.001, 0.2, o.blast, 0.001, o.blastDec, band(o.lo, o.hi));
+    layer(x, 0.004, o.len - 0.02, o.tail, 0.01, o.tailDec, low(900));
+    return echo(x, [[0.085, 0.24, 2200], [0.17, 0.13, 1300], [0.29, 0.07, 800]]);
+  }
+  const SYNTH = {
+    ar_shot: () => norm(gun({ len: 0.55, crack: 0.9, f0: 210, f1: 62, thumpDec: 0.035, blast: 1.1, blastDec: 0.032, lo: 300, hi: 4200, tail: 0.28, tailDec: 0.1 }), 0.9),
+    magnum_shot: () => norm(gun({ len: 0.85, crack: 1.1, f0: 190, f1: 46, thumpDec: 0.075, blast: 1.3, blastDec: 0.05, lo: 180, hi: 3400, tail: 0.45, tailDec: 0.19 }), 0.98),
+    dmr_shot: () => norm(gun({ len: 0.8, crack: 1.4, f0: 260, f1: 55, thumpDec: 0.05, blast: 1.1, blastDec: 0.04, lo: 420, hi: 6000, tail: 0.4, tailDec: 0.17 }), 0.95),
+    turret_shot: () => norm(gun({ len: 0.6, crack: 0.8, f0: 150, f1: 42, thumpDec: 0.06, blast: 1.4, blastDec: 0.045, lo: 140, hi: 2600, tail: 0.4, tailDec: 0.12 }), 0.95),
+    plasma_shot: () => { const x = buf(0.42); const m = sweep(1500, 240, 0.06); let ph = 0;
+      layer(x, 0, 0.26, 0.9, 0.003, 0.07, t => { const v = m(t); ph += TAU * 90 / SR; return v * (0.7 + 0.3 * Math.sin(ph)); });
+      layer(x, 0, 0.2, 0.45, 0.002, 0.05, sweep(2900, 520, 0.05, square)); layer(x, 0, 0.18, 0.35, 0.001, 0.04, band(1200, 5200));
+      return norm(echo(x, [[0.07, 0.22, 3000], [0.14, 0.1, 1800]]), 0.8); },
+    needler_shot: () => { const x = buf(0.3); layer(x, 0, 0.09, 1, 0.001, 0.025, sweep(3400, 1500, 0.02)); layer(x, 0.012, 0.09, 0.7, 0.001, 0.02, sweep(5200, 2300, 0.015)); layer(x, 0, 0.05, 0.4, 0.0005, 0.012, high(3500)); return norm(echo(x, [[0.08, 0.2, 3500]]), 0.7); },
+    plasma_charge: () => { const x = buf(0.7); layer(x, 0, 0.7, 0.8, 0.5, 2, sweep(180, 1100, 0.35)); let ph = 0; layer(x, 0, 0.7, 0.6, 0.4, 2, t => { ph += TAU * (220 + 900 * t * t) / SR; return Math.sin(ph) * (0.6 + 0.4 * Math.sin(TAU * 26 * t)); }); return norm(x, 0.7); },
+    plasma_overcharge: () => { const x = buf(0.8); layer(x, 0, 0.5, 1, 0.002, 0.16, sweep(900, 90, 0.12, saw)); layer(x, 0, 0.4, 0.8, 0.001, 0.1, band(700, 4800)); layer(x, 0, 0.5, 0.8, 0.002, 0.18, sweep(160, 45, 0.08)); return norm(echo(x, [[0.11, 0.3, 2500], [0.23, 0.14, 1500]]), 0.9); },
+    mortar_launch: () => { const x = buf(0.9); layer(x, 0, 0.6, 1, 0.004, 0.2, sweep(520, 70, 0.16)); layer(x, 0, 0.5, 0.6, 0.01, 0.16, band(150, 1500)); return norm(echo(x, [[0.14, 0.3, 1200]]), 0.9); },
+    explosion: () => { const x = buf(2.1);
+      layer(x, 0, 0.03, 1.4, 0.0002, 0.008, high(1200));
+      layer(x, 0, 1.4, 1.6, 0.003, 0.32, sweep(95, 27, 0.16));
+      layer(x, 0, 1.8, 1.5, 0.004, 0.36, low(t => 180 + 3600 * Math.exp(-t / 0.11)));
+      for (let i = 0; i < 26; i++) layer(x, 0.12 + rnd() * 1.1, 0.05, 0.12 + rnd() * 0.3 * (1 - i / 40), 0.0004, 0.006 + rnd() * 0.012, band(500 + rnd() * 900, 2500 + rnd() * 3000));
+      return norm(echo(x, [[0.16, 0.34, 900], [0.37, 0.22, 600], [0.62, 0.12, 400]]), 1); },
+    shield_hit: () => { const x = buf(0.28); let g = 1; layer(x, 0, 0.22, 0.8, 0.001, 0.055, t => { if ((t * SR | 0) % 180 === 0) g = rnd(); return Math.sin(TAU * 1850 * t + 6 * Math.sin(TAU * 310 * t)) * (0.35 + g); }); layer(x, 0, 0.12, 0.6, 0.0005, 0.03, high(3000)); layer(x, 0, 0.14, 0.5, 0.001, 0.04, sweep(420, 190, 0.03)); return norm(x, 0.7); },
+    shield_break: () => { const x = buf(0.95); layer(x, 0, 0.5, 0.9, 0.002, 0.14, sweep(2600, 130, 0.09, saw));
+      for (let i = 0; i < 16; i++) layer(x, rnd() * 0.38, 0.03, 0.9 * (1 - i / 22), 0.0003, 0.007, high(1800 + rnd() * 3000));
+      layer(x, 0, 0.4, 0.9, 0.001, 0.09, sweep(260, 50, 0.05)); layer(x, 0.05, 0.8, 0.3, 0.02, 0.22, sweep(900, 620, 0.3, square));
+      return norm(echo(x, [[0.12, 0.25, 2600]]), 0.95); },
+    shield_recharge: () => { const x = buf(1.35); let a = 0, b = 0; layer(x, 0, 1.3, 1, 0.25, 1.1, t => { const f = 190 + 720 * Math.pow(Math.min(1, t / 1.05), 1.6); a += TAU * f / SR; b += TAU * f * 1.503 / SR; return (Math.sin(a) + 0.45 * Math.sin(b)) * (0.8 + 0.2 * Math.sin(TAU * 17 * t)); }); return norm(x, 0.45); },
+    shield_alarm: () => { const x = buf(0.62); [0, 0.2].forEach(at => layer(x, at, 0.14, 1, 0.004, 0.4, sweep(1180, 1180, 1, p => Math.sin(p) + 0.35 * square(p * 2)))); return norm(x, 0.5); },
+    shield_low: () => { const x = buf(0.22); layer(x, 0, 0.16, 1, 0.004, 0.09, sweep(830, 830, 1)); return norm(x, 0.45); },
+    heartbeat: () => { const x = buf(0.6); [0, 0.2].forEach((at, i) => layer(x, at, 0.2, 1 - i * 0.35, 0.006, 0.05, sweep(85, 42, 0.04))); return norm(x, 0.75); },
+    hitmarker: () => { const x = buf(0.08); layer(x, 0, 0.05, 1, 0.0003, 0.012, sweep(2100, 1500, 0.01)); layer(x, 0, 0.02, 0.5, 0.0002, 0.004, high(4000)); return norm(x, 0.55); },
+    reload: () => { const x = buf(1.05), click = (at, f, g) => { layer(x, at, 0.05, g, 0.0003, 0.01, band(f * 0.6, f * 2)); layer(x, at, 0.08, g * 0.5, 0.0005, 0.018, sweep(f, f * 0.8, 0.02)); };
+      click(0.02, 1500, 1); layer(x, 0.08, 0.2, 0.22, 0.04, 0.08, band(900, 2600)); click(0.42, 900, 1.2); click(0.47, 2100, 0.7); click(0.74, 1800, 1); click(0.85, 1100, 1.1); return norm(x, 0.75); },
+    melee: () => { const x = buf(0.45); layer(x, 0, 0.2, 0.7, 0.09, 0.07, band(400, 2200)); layer(x, 0.12, 0.22, 1.2, 0.002, 0.05, sweep(150, 48, 0.03)); layer(x, 0.12, 0.08, 0.6, 0.001, 0.018, low(1800)); return norm(x, 0.85); },
+    sword_hum: () => { const x = buf(1.1); let a = 0, b = 0; layer(x, 0, 1.05, 0.8, 0.05, 0.6, t => { a += TAU * 112 / SR; b += TAU * 118.5 / SR; return (saw(a) + saw(b)) * 0.5 * (0.7 + 0.3 * Math.sin(TAU * 43 * t)); }); layer(x, 0, 0.3, 0.8, 0.005, 0.09, band(1600, 6000)); layer(x, 0, 0.5, 0.5, 0.02, 0.16, sweep(300, 1700, 0.12)); return norm(x, 0.7); },
+    step_snow: () => { const x = buf(0.2); layer(x, 0, 0.1, 1, 0.008, 0.028, band(500, 3400)); layer(x, 0.035, 0.1, 0.55, 0.006, 0.022, band(900, 5000)); layer(x, 0, 0.09, 0.9, 0.003, 0.025, low(260)); return norm(x, 0.6); },
+    step_metal: () => { const x = buf(0.25); layer(x, 0, 0.1, 1, 0.001, 0.022, low(1400)); layer(x, 0, 0.2, 0.35, 0.001, 0.045, sweep(470, 440, 0.1)); layer(x, 0, 0.2, 0.2, 0.001, 0.035, sweep(1230, 1200, 0.1)); return norm(echo(x, [[0.06, 0.25, 2500]]), 0.55); },
+    jump: () => { const x = buf(0.28); layer(x, 0, 0.24, 1, 0.06, 0.07, band(300, 1800)); layer(x, 0, 0.1, 0.6, 0.004, 0.03, low(400)); return norm(x, 0.5); },
+    land: () => { const x = buf(0.35); layer(x, 0, 0.3, 1.2, 0.002, 0.06, sweep(120, 45, 0.04)); layer(x, 0, 0.2, 0.9, 0.004, 0.045, band(300, 2400)); return norm(x, 0.8); },
+    radio: () => { const x = buf(0.3); layer(x, 0, 0.06, 0.9, 0.001, 0.4, band(1200, 3200)); layer(x, 0.07, 0.07, 1, 0.003, 0.4, sweep(1500, 1500, 1)); layer(x, 0.16, 0.07, 0.8, 0.003, 0.4, sweep(1150, 1150, 1)); return norm(x, 0.4); },
+    fuse_beep: () => { const x = buf(0.1); layer(x, 0, 0.07, 1, 0.002, 0.04, sweep(1750, 1750, 1)); return norm(x, 0.35); },
+    alarm: () => { const x = buf(0.9); layer(x, 0, 0.4, 1, 0.01, 1, sweep(620, 620, 1, square)); layer(x, 0.42, 0.4, 1, 0.01, 1, sweep(470, 470, 1, square)); const l = x.slice(); let y = 0; for (let i = 0; i < x.length; i++) { y += 0.3 * (l[i] - y); x[i] = y; } return norm(x, 0.45); },
+    door: () => { const x = buf(1.25); let p = 0; layer(x, 0, 0.9, 0.6, 0.1, 1.4, t => { p += TAU * (130 + 90 * Math.min(1, t * 2)) / SR; return saw(p) * 0.5 + Math.sin(p * 2.01) * 0.3; }); layer(x, 0, 0.9, 0.35, 0.1, 1.2, band(600, 2600)); layer(x, 0.9, 0.3, 1.5, 0.002, 0.07, sweep(130, 48, 0.04)); layer(x, 0.9, 0.2, 0.8, 0.001, 0.04, low(2000)); return norm(echo(x, [[0.11, 0.25, 1600]]), 0.75); },
+    // ---------- laços (camadas separadas) ----------
+    rotor_loop: () => { const x = buf(2.3), l = low(190); for (let i = 0; i < x.length; i++) { const t = i / SR, p = (t * 11) % 1, blade = Math.exp(-p * 7); x[i] = blade * (l(t) * 3.2 + Math.sin(TAU * 44 * t) * 0.55 + Math.sin(TAU * 66 * t) * 0.2); } return norm(seamless(x, 0.3), 0.9); },
+    turbine_loop: () => { const x = buf(2.3), n = band(500, 2600); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = Math.sin(TAU * 438 * t + 2 * Math.sin(TAU * 7 * t)) * 0.16 + Math.sin(TAU * 876 * t) * 0.07 + Math.sin(TAU * 1311 * t) * 0.03 + n() * (0.28 + 0.1 * Math.sin(TAU * 11 * t)); } return norm(seamless(x, 0.3), 0.55); },
+    engine_loop: () => { const x = buf(2.3), l = low(900); let y = 0; for (let i = 0; i < x.length; i++) { const t = i / SR, f = 52; const s = saw(TAU * f * t) * 0.7 + saw(TAU * f * 1.5 * t + 1) * 0.3 + Math.sin(TAU * f * 0.5 * t) * 0.5; y += 0.16 * (s - y); x[i] = y * (0.72 + 0.28 * Math.sin(TAU * 26 * t)) + l(t) * 0.35; } return norm(seamless(x, 0.3), 0.8); },
+    dropship_loop: () => { const x = buf(2.5), l = low(240); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = (Math.sin(TAU * 48 * t) + Math.sin(TAU * 71 * t) * 0.6 + Math.sin(TAU * 96 * t + Math.sin(TAU * 3 * t)) * 0.3) * (0.8 + 0.2 * Math.sin(TAU * 4 * t)) * 0.45 + l(t) * 1.6; } return norm(seamless(x, 0.5), 0.9); },
+    banshee_loop: () => { const x = buf(2.3), n = band(900, 4200); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = Math.sin(TAU * 610 * t + 5 * Math.sin(TAU * 13 * t)) * 0.3 + Math.sin(TAU * 205 * t) * 0.25 + n() * 0.25; } return norm(seamless(x, 0.3), 0.6); },
+    rain_loop: () => { const x = buf(3.4), a = band(900, 7000), b = low(420); for (let i = 0; i < x.length; i++) x[i] = a() * 0.55 + b(0) * 0.7; for (let k = 0; k < 260; k++) layer(x, rnd() * 3.35, 0.012, 0.25 + rnd() * 0.5, 0.0002, 0.002, high(2000)); return norm(seamless(x, 0.4), 0.7); },
+    wind_loop: () => { const x = buf(5), l = low(t => 260 + 190 * Math.sin(TAU * 0.4 * t)); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = l(t) * (1.6 + 0.8 * Math.sin(TAU * 0.6 * t + 1)); } return norm(seamless(x, 0.8), 0.6); }
+  };
+  // vol: ganho • max: cópias simultâneas • gap: intervalo mínimo (s) • jit: variação de tom • pri: quem pode tirar quem
+  const D = (vol, max, gap, jit, pri) => ({ vol, max, gap, jit, pri });
+  const DEF = {
+    ar_shot: D(0.55, 5, 0.055, 0.05, 3), magnum_shot: D(0.75, 3, 0.08, 0.04, 3), dmr_shot: D(0.72, 3, 0.08, 0.03, 3), turret_shot: D(0.7, 4, 0.06, 0.05, 2),
+    plasma_shot: D(0.45, 5, 0.06, 0.08, 1), needler_shot: D(0.4, 4, 0.05, 0.08, 2), plasma_charge: D(0.45, 1, 0.3, 0.02, 3), plasma_overcharge: D(0.65, 2, 0.2, 0.03, 3),
+    mortar_launch: D(0.7, 2, 0.2, 0.05, 2), explosion: D(1, 3, 0.09, 0.08, 5), shield_hit: D(0.45, 3, 0.07, 0.1, 2), shield_break: D(0.7, 2, 0.12, 0.05, 4),
+    shield_recharge: D(0.4, 1, 0.8, 0.02, 3), shield_alarm: D(0.45, 1, 0.5, 0, 4), shield_low: D(0.35, 1, 0.4, 0, 3), heartbeat: D(0.6, 1, 0.6, 0, 3),
+    hitmarker: D(0.4, 2, 0.04, 0.04, 2), reload: D(0.6, 2, 0.2, 0.03, 3), melee: D(0.65, 2, 0.15, 0.06, 3), sword_hum: D(0.45, 2, 0.2, 0.04, 2),
+    step_snow: D(0.32, 4, 0.09, 0.14, 0), step_metal: D(0.3, 4, 0.09, 0.1, 0), jump: D(0.4, 1, 0.2, 0.05, 1), land: D(0.55, 1, 0.2, 0.06, 1),
+    radio: D(0.4, 1, 0.4, 0.02, 2), fuse_beep: D(0.25, 2, 0.05, 0.02, 1), alarm: D(0.4, 1, 0.7, 0, 2), door: D(0.6, 2, 0.3, 0.04, 2),
+    rotor_loop: D(0.75), turbine_loop: D(0.32), engine_loop: D(0.5), dropship_loop: D(0.65), banshee_loop: D(0.35), rain_loop: D(0.42), wind_loop: D(0.16)
+  };
+
+  function fallback(name) { // reserva: arquivo local, só se a síntese falhar
+    if (typeof fetch !== 'function') return;
+    const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    get('./sfx/' + name + '.mp3').catch(() => get('./sfx/' + name + '.ogg')).catch(() => get('./' + name + '.mp3')).catch(() => get('./' + name + '.ogg'))
+      .then(ab => audioCtx.decodeAudioData(ab, b => { buffers[name] = b; }, () => {})).catch(() => {});
+  }
+  function buffer(name) {
+    if (buffers[name] !== undefined) return buffers[name];
+    if (!audioCtx || !SYNTH[name]) return null;
+    try {
+      SR = audioCtx.sampleRate || 44100; seed = 99 + name.length * 7919 + name.charCodeAt(0) * 31;
+      const x = SYNTH[name](), b = audioCtx.createBuffer(1, x.length, SR);
+      b.getChannelData(0).set(x); buffers[name] = b; stats.rendered++;
+    } catch (e) { console.warn('[áudio] síntese de ' + name + ':', e); buffers[name] = null; stats.failed++; fallback(name); }
+    return buffers[name];
+  }
+
+  function setup() {
+    if (master || !audioCtx) return !!master;
+    try {
+      master = audioCtx.createGain(); master.gain.value = audioMuted ? 0 : A.volume;
+      let out = audioCtx.destination;
+      if (audioCtx.createDynamicsCompressor) { const c = audioCtx.createDynamicsCompressor(); if (c.threshold) { c.threshold.value = -12; c.ratio.value = 5; } c.connect(out); out = c; }
+      master.connect(out); bus = master;
+    } catch (e) { master = null; }
+    return !!master;
+  }
+  // posição → ganho, abafamento e lado, em relação à câmera
+  function place(pos) {
+    if (!pos || typeof camera === 'undefined' || !camera) return { g: 1, lp: 0, pan: 0, d: 0 };
+    const dx = pos.x - camera.position.x, dy = pos.y - camera.position.y, dz = pos.z - camera.position.z, d = Math.hypot(dx, dy, dz);
+    const yaw = typeof player !== 'undefined' ? player.yaw : 0, side = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (d || 1);
+    return { g: 7 / (7 + Math.max(0, d - 3) * 0.9), lp: 700 + 17000 * Math.exp(-d / 38), pan: Math.max(-0.85, Math.min(0.85, side)), d };
+  }
+  function chain(src, p) { // fonte → filtro → pan → ganho → mestre
+    const g = audioCtx.createGain(), nodes = [g]; let head = g;
+    g.connect(bus);
+    let pn = null, f = null;
+    if (audioCtx.createStereoPanner) { pn = audioCtx.createStereoPanner(); pn.pan.value = p.pan; pn.connect(head); head = pn; nodes.push(pn); }
+    if (p.lp && audioCtx.createBiquadFilter) { f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = p.lp; f.connect(head); head = f; nodes.push(f); }
+    src.connect(head);
+    return { g, pn, f, nodes };
+  }
+  const off = v => { try { v.src.stop(); } catch (e) {} try { v.src.disconnect(); v.nodes.forEach(n => n.disconnect()); } catch (e) {} };
+  function play(name, opt) {
+    const d = DEF[name]; opt = opt || {};
+    if (!d || !audioCtx || audioMuted || !setup()) return false;
+    const now = audioCtx.currentTime;
+    if (last[name] !== undefined && now - last[name] < d.gap) { stats.dropped++; return false; }
+    const p = place(opt.pos);
+    if (p.d > (name === 'explosion' ? 260 : 120)) return false;
+    const b = buffer(name); if (!b) return false;
+    for (let i = live.length - 1; i >= 0; i--) if (live[i].end <= now) live.splice(i, 1)[0].nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+    let same = null, sameN = 0, weak = null;
+    for (const v of live) { if (v.name === name) { sameN++; if (!same || v.t < same.t) same = v; } if (v.pri <= d.pri && (!weak || v.pri < weak.pri || (v.pri === weak.pri && v.t < weak.t))) weak = v; }
+    const victim = sameN >= d.max ? same : live.length >= VOICES ? weak : null;
+    if (sameN >= d.max || live.length >= VOICES) { if (!victim) { stats.dropped++; return false; } off(victim); live.splice(live.indexOf(victim), 1); }
+    try {
+      const src = audioCtx.createBufferSource(); src.buffer = b;
+      const r = (opt.rate || 1) * (1 + (Math.random() * 2 - 1) * d.jit);
+      if (src.playbackRate) src.playbackRate.value = r;
+      const c = chain(src, p); c.g.gain.value = d.vol * p.g * (opt.gain === undefined ? 1 : opt.gain);
+      src.start(now + (opt.delay || 0));
+      live.push({ src, name, t: now, pri: d.pri, end: now + (opt.delay || 0) + b.duration / r + 0.05, nodes: c.nodes });
+      last[name] = now; stats.played++;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---------- laços contínuos ----------
+  const loops = {};
+  function loop(name, vol, pos, rate) {
+    let L = loops[name];
+    if (!(vol > 0.004) || audioMuted) { if (L) { off(L); delete loops[name]; } return; }
+    if (!audioCtx || !setup()) return;
+    const b = buffer(name); if (!b) return;
+    const p = place(pos);
+    try {
+      if (!L) {
+        const src = audioCtx.createBufferSource(); src.buffer = b; src.loop = true;
+        const c = chain(src, { pan: p.pan, lp: pos ? p.lp || 18000 : 0 }); c.g.gain.value = 0; src.start();
+        L = loops[name] = { src, nodes: c.nodes, c };
+      }
+      const t = audioCtx.currentTime, set = (param, v) => { if (!param) return; if (param.setTargetAtTime) param.setTargetAtTime(v, t, 0.12); else param.value = v; };
+      set(L.c.g.gain, DEF[name].vol * vol * p.g);
+      if (L.c.pn) set(L.c.pn.pan, p.pan);
+      if (L.c.f) set(L.c.f.frequency, p.lp || 18000);
+      if (rate) set(L.src.playbackRate, rate);
+    } catch (e) {}
+  }
+  function stopAll() {
+    for (const k in loops) { off(loops[k]); delete loops[k]; }
+    live.splice(0).forEach(off);
+    phantomVol = 0;
+  }
+
+  // ---------- desbloqueio no primeiro toque ----------
+  let unlocked = false, warm = null;
+  function unlock() {
+    try {
+      initAudio();
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+      if (!unlocked && setup()) { // iOS só libera depois de um som disparado dentro do gesto
+        unlocked = true;
+        const s = audioCtx.createBufferSource(); s.buffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate || 44100); s.connect(master); s.start(0);
+        const names = Object.keys(SYNTH); // gera tudo aos poucos, antes de ser preciso
+        warm = () => { const n = names.shift(); if (n) { buffer(n); setTimeout(warm, 25); } };
+        setTimeout(warm, 60);
+      }
+    } catch (e) { console.warn('[áudio]', e); }
+  }
+  ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'].forEach(n => window.addEventListener(n, unlock, { capture: true, passive: true }));
+  if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (!audioCtx) return; if (document.hidden) { if (audioCtx.suspend) audioCtx.suspend(); } else if (audioCtx.resume) audioCtx.resume(); });
+
+  // ---------- ligação com o jogo ----------
+  const oInit = initAudio;
+  initAudio = function () { try { oInit(); setup(); } catch (e) { console.warn('[áudio]', e); } };
+  let pendingBoom = false;
+  playSound = function (type) {
+    if (navigator.vibrate && !audioMuted && (type === 'hitmarker' || type === 'explosion')) navigator.vibrate(type === 'explosion' ? 28 : 10);
+    if (type === 'magnum_shot' && typeof getCurrentWeaponKey === 'function' && getCurrentWeaponKey() === 'dmr') type = 'dmr_shot';
+    if (type === 'explosion') { // o clarão que vem logo em seguida diz onde foi
+      pendingBoom = true;
+      Promise.resolve().then(() => { if (pendingBoom) { pendingBoom = false; play('explosion'); } });
+      return;
+    }
+    play(type);
+  };
+  const oFlash = spawnFlash;
+  spawnFlash = function (p, color, size) {
+    if (pendingBoom && size >= 2) { pendingBoom = false; play('explosion', { pos: p }); }
+    return oFlash.apply(this, arguments);
+  };
+  sfxTone = function (f0) {
+    const name = f0 === 1900 ? 'needler_shot' : f0 === 900 ? 'plasma_overcharge' : f0 === 520 ? 'mortar_launch' : f0 === 260 ? 'plasma_charge' : null;
+    if (name) play(name);
+  };
+  sfxBreak = function () { play('shield_break'); };
+  beepWarn = function (f) {
+    if (f === 1500) play('radio');
+    else if (f === 320 || f === 880) play('alarm');
+    else if (f !== 1900) play('fuse_beep', { rate: Math.max(0.6, Math.min(1.8, f / 1000)) });
+  };
+  let phantomVol = 0;
+  setPhantomSound = function (v) { phantomVol = Math.max(0, Math.min(1, v || 0)); if (!phantomVol) loop('dropship_loop', 0); };
+  const oMenuSfx = returnToMenu;
+  returnToMenu = function () { stopAll(); return oMenuSfx.apply(this, arguments); };
+  const oDmg = damageEnemy;
+  damageEnemy = function (en, amount, isPlasma, fromPlayer) {
+    const sh = en && en.shield > 0;
+    const r = oDmg.apply(this, arguments);
+    if (sh && en.shield > 0) play('shield_hit', { pos: en.mesh.position });
+    return r;
+  };
+  const oJump = doJump;
+  doJump = function () { const was = player.jy || 0; const r = oJump.apply(this, arguments); if (was <= 0.001 && (player.jy || 0) > 0) play('jump'); return r; };
+
+  const prev = { x: null, z: null, walk: 0, jy: 0, shield: 100, t: 0, beep: 0, ally: false, gates: '' };
+  const foeSteps = new WeakMap();
+  function nearest(list) { let best = null, bd = 1e9; for (const o of list) { if (!o || !o.visible) continue; const d = o.position.distanceTo(camera.position); if (d < bd) { bd = d; best = o; } } return best; }
+  let clockT = 0;
+  function tick(t) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.1, Math.max(0, (t - clockT) / 1000 || 0)); clockT = t;
+    if (!audioCtx || !master) return;
+    gainNow();
+    if (!gameActive || !camera) { for (const k in loops) { off(loops[k]); delete loops[k]; } prev.x = null; return; }
+    if (!prev.ally && RX.allyHit) { // impacto no escudo dos aliados
+      prev.ally = true; const o = RX.allyHit;
+      RX.allyHit = function (s, dmg) { const had = s && s.shield > 0; const r = o.apply(this, arguments); if (r && had && s.shield > 0) play('shield_hit', { pos: s.mesh.position, gain: 0.8 }); return r; };
+    }
+    const S = RX.wcState ? RX.wcState() : null, video = S && S.video;
+    if (video) { for (const k in loops) { off(loops[k]); delete loops[k]; } return; }
+    const inside = RX.gfx && RX.gfx.inside;
+    // passos e queda
+    const jy = player.jy || 0;
+    if (prev.x !== null && !(S && S.driving)) {
+      const moved = Math.hypot(player.pos.x - prev.x, player.pos.z - prev.z);
+      if (jy <= 0.02 && moved < 1.5) { prev.walk += moved; if (prev.walk > 2.1) { prev.walk = 0; play(inside ? 'step_metal' : 'step_snow'); } }
+      if (prev.jy > 0.15 && jy <= 0.02) play('land');
+    }
+    prev.x = player.pos.x; prev.z = player.pos.z; prev.jy = jy;
+    for (const en of enemies) { // passos pesados dos Covenant por perto
+      const p = en.mesh.position, m = foeSteps.get(en) || { x: p.x, z: p.z, w: 0 }; foeSteps.set(en, m);
+      const d = Math.hypot(p.x - m.x, p.z - m.z); m.x = p.x; m.z = p.z;
+      if (d < 1 && p.distanceTo(camera.position) < 18) { m.w += d; if (m.w > 2.3) { m.w = 0; play(inside ? 'step_metal' : 'step_snow', { pos: p, gain: 0.9, rate: 0.75 }); } }
+    }
+    // alertas do HUD
+    const sh = player.shield, hp = player.health;
+    if (sh < prev.shield - 0.5) play(sh <= 0 && prev.shield > 0 ? 'shield_break' : sh > 0 ? 'shield_hit' : 'melee', sh > 0 || prev.shield > 0 ? {} : { gain: 0.6 });
+    prev.shield = sh;
+    prev.beep -= dt;
+    if (prev.beep <= 0 && hp > 0) {
+      if (sh <= 0) { play('shield_alarm'); prev.beep = 0.72; if (hp < 45) play('heartbeat'); }
+      else if (sh < 30) { play('shield_low'); prev.beep = 1.0; }
+      else if (hp < 35) { play('heartbeat'); prev.beep = 1.1; }
+    }
+    // portas e portões da fase
+    if (S && RX.wc && RX.wc.gates) {
+      let g = ''; for (const k in RX.wc.gates) g += RX.wc.gates[k].open ? '1' : '0';
+      if (prev.gates && prev.gates.length === g.length && prev.gates !== g) play('door');
+      prev.gates = g;
+    }
+    // veículos e clima
+    const craft = S && S.crafts ? nearest(S.crafts.map(c => c.G)) : null;
+    loop('rotor_loop', craft ? 1 : 0, craft && craft.position);
+    loop('turbine_loop', craft ? 1 : 0, craft && craft.position);
+    const hog = S && S.car && S.car.g && S.car.g.visible ? S.car : null, v = hog ? Math.abs(hog.speed || 0) : 0;
+    loop('engine_loop', hog && S.driving ? 0.45 + Math.min(0.55, v / 20) : 0, null, 0.8 + v / 17);
+    const ban = S && S.banshee && S.banshee.g;
+    loop('banshee_loop', ban && ban.visible ? 1 : 0, ban && ban.position);
+    loop('dropship_loop', phantomVol);
+    const rain = S && RX.weather ? RX.weather.rain : 0;
+    loop('rain_loop', inside ? rain * 0.25 : rain);
+    loop('wind_loop', S && !inside ? 1 : 0);
+  }
+  requestAnimationFrame(tick);
+
+  RX.snd = {
+    // disparo posicionado: 'ar' | 'magnum' | 'dmr' | 'turret' | 'plasma' | 'needler'
+    shot: (kind, pos, gain) => play({ ar: 'ar_shot', magnum: 'magnum_shot', dmr: 'dmr_shot', turret: 'turret_shot', plasma: 'plasma_shot', needler: 'needler_shot' }[kind] || 'ar_shot', { pos, gain }),
+    play
+  };
+  RX.sfx = { play: (n, g, r) => play(n, { gain: g, rate: r }), stopAll, stats, buffers, loops, names: Object.keys(SYNTH), unlock, ready: Promise.resolve(),
+    prerender(onProgress) { // tela de carregamento: sintetiza tudo antes de a missão começar (o som só toca depois do 1.º toque)
+      return new Promise(res => {
+        try { initAudio(); } catch (e) {}
+        const list = Object.keys(SYNTH); let i = 0;
+        if (!audioCtx) return res(0);
+        const step = () => { if (i >= list.length) return res(list.length); buffer(list[i++]); if (onProgress) onProgress(i / list.length); setTimeout(step, 0); };
+        step();
+      });
+    } };
+})();
+</script>
+<script>
+/* ===== reach:textures — pasta de texturas da Winter Contingency (arquivos originais, sem redimensionar) ===== */
+(function () {
+  'use strict';
+  const RX = window.RX; if (!RX || typeof THREE === 'undefined') return;
+  const DIRS = ['./TexturesWTC/', './textures/winter_contingency/', './textures/', './'];
+  // superfície → [difusa, relevo, média RGB da difusa (p/ manter o brilho da cena), repetições por 4 m, força do relevo]
+  const SURF = {
+    concrete: ['concrete_floor_smooth', 'concrete_floor_smooth_bump', [0.479, 0.46, 0.446], 1, 0.7],
+    step: ['concrete_pitted_dif', 'concrete_pitted_zbump', [0.184, 0.193, 0.151], 1.5, 0.8],
+    concreteWall: ['concrete_building_holer_01_dif', 'concrete_building_holer_01_zbump', [0.292, 0.285, 0.261], 1, 0.9],
+    metal: ['diamondplate_diffuse', 'diamondplate_zbump', [0.27, 0.265, 0.262], 2.5, 0.9],
+    metalWall: ['m10_base_metal', 'base_metal_bump', [0.55, 0.549, 0.55], 1.5, 0.6],
+    panelWhite: ['m10_panel_white_diffuse', 'm10_panel_white_bump', [0.63, 0.604, 0.569], 1, 0.6],
+    plaster: ['m10_plaster_wall_grime_diffuse', null, [0.259, 0.262, 0.208], 1, 0],
+    roof: ['m10_coorigated_sheet_wall_rust_diffuse', 'm10_coorigated_sheet_wall_rust_bump', [0.178, 0.12, 0.08], 1.3, 1],
+    slate: ['040_garage_ceiling', '040_garage_ceiling_zbump', [0.287, 0.284, 0.274], 1, 0.7],
+    stone: ['flagstone_dryset_dif', 'flagstone_dryset_zbump', [0.249, 0.251, 0.23], 1, 1],
+    rock: ['m10_rock_ground_dif', 'granite_detail_bigface_zbump', [0.194, 0.194, 0.169], 1, 1],
+    rockside: ['m10_060_ground_diff', 'm10_060_ground_bump', [0.214, 0.206, 0.173], 1, 1],
+    trunk: ['giant_tree_01_diff', 'giant_tree_01_normal', [0.256, 0.193, 0.104], 1, 1],
+    bridgeRoad: ['m10_bridge_road_diff', 'm10_bridge_road_bump', [0.243, 0.228, 0.204], 1, 0.7],
+    gunmetal: ['d_metal_weathered_scratch_detail', null, [0.502, 0.502, 0.502], 1, 0],
+    rust: ['040_welded_metal_diffuse', '040_welded_metal_zbump', [0.184, 0.116, 0.102], 1, 0.7],
+    olive: ['d_metal_weathered_oni_detail', null, [0.502, 0.502, 0.501], 1, 0],
+    // madeira: a pasta não traz tábuas difusas — fica a cor atual com o relevo original de madeira
+    wood: [null, 'dock_wood_a_detail_bump', null, 1, 0.8], deck: [null, 'dock_wood_a_detail_bump', null, 1, 0.8], timber: [null, 'dock_wood_a_detail_bump', null, 1, 0.8]
+  };
+  // terreno: capim, mata, terra/cascalho (estradas e margens), rocha, lajes e concreto
+  const GROUND = {
+    gGrass: ['ground_shortgrass_detail', [0.225, 0.219, 0.117]], gHumus: ['ground_humus_detail', [0.187, 0.17, 0.101]], gDirt: ['gravel_packed_dirt', [0.302, 0.277, 0.236]],
+    gRock: ['m10_rock_ground_dif', [0.194, 0.194, 0.169]], gFlag: ['flagstone_dryset_dif', [0.249, 0.251, 0.23]], gConc: ['concrete_floor_smooth_detail', [0.283, 0.283, 0.283]],
+    bDirt: ['gravel_packed_dirt_zbump'], bRock: ['granite_detail_bigface_zbump'], bFlag: ['flagstone_dryset_zbump']
+  };
+  const images = {}, texs = {}, state = { base: null, ok: 0, fail: 0, total: 0 };
+
+  function tryImage(url) {
+    return new Promise(res => {
+      const im = new Image(), t = setTimeout(() => res(null), 20000);
+      im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); };
+      im.src = url;
+    });
+  }
+  async function loadImage(name) {
+    const dirs = state.base ? [state.base].concat(DIRS.filter(d => d !== state.base)) : DIRS;
+    for (const d of dirs) {
+      const im = await tryImage(d + name + '.png') || await tryImage(d + name + '.jpg');
+      if (im) { state.base = d; images[name] = im; state.ok++; return im; }
+    }
+    state.fail++; return null;
+  }
+  const NAMES = () => {
+    const s = new Set();
+    Object.values(SURF).forEach(v => { if (v[0]) s.add(v[0]); if (v[1]) s.add(v[1]); });
+    Object.values(GROUND).forEach(v => s.add(v[0]));
+    return [...s];
+  };
+  let loading = null;
+  function preload(onProgress) {
+    if (loading) return loading;
+    const names = NAMES(); state.total = names.length;
+    let done = 0;
+    const one = n => loadImage(n).then(() => { done++; if (onProgress) onProgress(done / names.length); });
+    loading = (async () => {
+      await one(names[0]); // descobre a pasta antes de pedir o resto
+      const queue = names.slice(1);
+      await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await one(queue.shift()); }));
+      return state;
+    })();
+    return loading;
+  }
+
+  const gl2 = () => typeof renderer === 'undefined' || !renderer || !renderer.capabilities || renderer.capabilities.isWebGL2 !== false;
+  const pot = v => (v & (v - 1)) === 0;
+  // textura de GPU única por (arquivo, repetição): a imagem é compartilhada e vai para a placa no tamanho original
+  function texture(name, rx, ry, ox) {
+    const im = name && images[name]; if (!im) return null;
+    if (!gl2() && !(pot(im.width) && pot(im.height))) return null; // no WebGL1 o motor reamostraria: não usar
+    const k = name + '|' + rx + '|' + ry + '|' + (ox || 0);
+    if (texs[k]) return texs[k];
+    const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    t.repeat.set(rx, ry); if (ox) t.offset.x = ox; t.needsUpdate = true;
+    return (texs[k] = t);
+  }
+  const lum = a => a[0] * 0.299 + a[1] * 0.587 + a[2] * 0.114;
+  // o alfa das texturas originais guarda brilho especular: a superfície continua opaca
+  const opaque = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.a = opacity;'); };
+
+  function apply(m, key) { // chamado pelo cenário ao criar cada material
+    const S = SURF[key]; if (!S) return false;
+    let rx = S[3], ry = S[3], ox = 0;
+    if (key === 'bridgeRoad') { rx = 4 / 7.4; ry = 4 / 14.8; ox = -92.3 / 7.4; } // pista da ponte: 7,4 m de largura
+    const d = texture(S[0], rx, ry, ox), n = texture(S[1], rx, ry, ox);
+    if (S[0] && !d) return false;
+    if (d) {
+      const proc = m.map && m.map.image && m.map.image.avg, target = proc || (m.map ? 0.55 : 1);
+      const k = Math.min(2.8, Math.max(0.55, target / lum(S[2])));
+      m.map = d; m.color.multiplyScalar(k);
+      m.userData.rxTex = true; m.userData.rxAvg = S[2][1];
+    }
+    if (n) { m.normalMap = n; if (m.normalScale) m.normalScale.set(S[4], -S[4]); }
+    if (d) m.onBeforeCompile = opaque;
+    m.needsUpdate = true;
+    return !!(d || n);
+  }
+
+  const groundReady = () => !!(images[GROUND.gGrass[0]] && images[GROUND.gDirt[0]]);
+  function ground(m) { // troca o detalhe gerado por texturas reais no material do terreno
+    if (!groundReady()) return false;
+    const U = {}, avg = {};
+    for (const k in GROUND) {
+      let [name, a] = GROUND[k];
+      if (!images[name]) { if (k.charAt(0) === 'b') name = null; else { name = GROUND.gDirt[0]; a = GROUND.gDirt[1]; } }
+      const t = name && texture(name, 1, 1);
+      U[k] = { value: t }; if (a) avg[k] = a;
+    }
+    if (!U.gGrass.value || !U.gDirt.value) return false;
+    const bumps = U.bDirt.value && U.bRock.value && U.bFlag.value;
+    const v3 = a => 'vec3(' + a.map(v => v.toFixed(3)).join(',') + ')';
+    const L = k => lum(avg[k]).toFixed(3);
+    m.map = U.gGrass.value; // liga USE_MAP / vUv
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'attribute vec4 splat;\nvarying vec4 vSplat;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n  vSplat = splat;');
+      sh.fragmentShader = 'varying vec4 vSplat;\nuniform sampler2D gGrass, gHumus, gDirt, gRock, gFlag, gConc;\n' + (bumps ? 'uniform sampler2D bDirt, bRock, bFlag;\n' : '') +
+        sh.fragmentShader.replace('#include <map_fragment>', `
+  {
+    vec3 cg = texture2D(gGrass, vUv).rgb / ${L('gGrass')};
+    vec3 ch = texture2D(gHumus, vUv * 0.87 + vec2(0.21, 0.43)).rgb / ${L('gHumus')};
+    float mx = smoothstep(0.75, 1.3, texture2D(gHumus, vUv * 0.071).g / ${avg.gHumus[1].toFixed(3)});
+    float wc = clamp(1.0 - vSplat.x - vSplat.y - vSplat.z - vSplat.w, 0.0, 1.0);
+    vec3 det = mix(cg, ch, mx) * vSplat.x
+      + texture2D(gDirt, vUv * 0.62).rgb / ${L('gDirt')} * vSplat.y
+      + texture2D(gRock, vUv * 0.9).rgb / ${L('gRock')} * vSplat.z
+      + texture2D(gFlag, vUv * 1.05).rgb / ${L('gFlag')} * vSplat.w
+      + texture2D(gConc, vUv * 1.1).rgb / ${L('gConc')} * wc;
+    float macro = texture2D(gRock, vUv * 0.097 + vec2(0.37, 0.19)).g / ${avg.gRock[1].toFixed(3)};
+    det *= clamp(1.0 + 0.22 * (macro - 1.0), 0.8, 1.22);
+    det = mix(vec3(1.0), det, 0.92);
+    ${bumps ? `vec2 nb = (texture2D(bDirt, vUv * 0.62).xy - 0.5) * vSplat.y + (texture2D(bRock, vUv * 0.9).xy - 0.5) * vSplat.z + (texture2D(bFlag, vUv * 1.05).xy - 0.5) * vSplat.w;
+    det *= clamp(1.0 + dot(nb, vec2(0.9, -0.7)), 0.7, 1.35);` : ''}
+    vec3 vc = vColor.rgb;
+    vec3 tone = mix(vc, vec3(dot(vc, vec3(0.299, 0.587, 0.114))), 0.42);
+    diffuseColor.rgb *= det * tone / max(vc, vec3(0.02)); // a cor do vértice é aplicada logo depois
+  }`);
+    };
+    return true;
+  }
+
+  RX.wcTextures = { preload, apply, ground, texture, opaque, state, images, textures: () => Object.values(texs), list: NAMES, SURF, GROUND };
+})();
+</script>
+<script>
+/* ===== reach:preload — tudo pronto na tela de carregamento: texturas, inimigos já montados, áudio e placa de vídeo ===== */
+(function () {
+  'use strict';
+  const RX = window.RX; if (!RX || !RX.load) return;
+  const step = (n, f, s, w) => { if (RX.step) RX.step(n, f, s, w); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const has = () => typeof renderer !== 'undefined' && !!renderer;
+
+  // ---------- pontos das primeiras ondas (os mesmos do roteiro) ----------
+  const FIRST = { grunt: [[45, -163], [55, -160], [57, -167]], jackal: [[65, -167], [56, -179]], minor: [[49, -171]] };
+  function prebuild() {
+    if (!RX.models || !RX.models.prebuild) return 0;
+    return Object.keys(FIRST).reduce((n, k) => n + RX.models.prebuild(k, FIRST[k].length).length, 0);
+  }
+
+  // ---------- texturas: começam a baixar junto com os modelos ----------
+  const textures = RX.wcTextures ? RX.wcTextures.preload(f => step('texturas do mapa', f * 0.99)).then(s => {
+    if (!s.ok) step('texturas do mapa', 1, 'fallback', 'pasta não encontrada');
+    else step('texturas do mapa', 1, 'ok');
+  }) : Promise.resolve();
+
+  async function models() {
+    if (!RX.models) return step('inimigos e animações', 1, 'ok');
+    const keys = Object.keys(RX.models.manifest);
+    let n = 0, miss = 0;
+    for (const k of keys) { // conversão em partes animáveis, uma por vez para a barra continuar viva
+      const d = await RX.models.need(k).catch(() => null); if (!d) miss++;
+      step('inimigos e animações', ++n / (keys.length + 1)); await sleep(0);
+    }
+    prebuild();
+    step('inimigos e animações', 1, miss ? 'fallback' : 'ok', miss ? miss + ' modelo(s) ausente(s)' : '');
+  }
+
+  async function audio() {
+    if (!RX.sfx || !RX.sfx.prerender) return step('áudio', 1, 'ok');
+    await RX.sfx.prerender(f => step('áudio', f * 0.99));
+    step('áudio', 1, 'ok');
+  }
+
+  // ---------- placa de vídeo: texturas e geometria sobem agora, não no primeiro tiroteio ----------
+  function ensureRenderer() {
+    if (has()) return true;
+    try { // mesma configuração do motor, que reaproveita este objeto
+      const canvas = document.getElementById('game-canvas');
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      return true;
+    } catch (e) { console.warn('[preload] WebGL', e); return false; }
+  }
+  const MAPS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
+  async function upload() {
+    if (!ensureRenderer()) return step('placa de vídeo', 1, 'fallback', 'sem WebGL');
+    const set = new Set();
+    RX.mats.forEach(m => { MAPS.forEach(k => { if (m[k] && m[k].image) set.add(m[k]); }); const sp = RX.spec && RX.spec.get(m); if (sp && sp.image) set.add(sp); });
+    const list = [...set];
+    if (renderer.initTexture) for (let i = 0; i < list.length; i++) {
+      try { renderer.initTexture(list[i]); } catch (e) {}
+      if (i % 4 === 3) { step('placa de vídeo', 0.7 * i / list.length); await sleep(0); }
+    }
+    step('placa de vídeo', 0.75);
+    try { // uma passada fora da tela com todos os inimigos: sobe a geometria
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200), dl = new THREE.DirectionalLight(0xffffff, 1);
+      cam.position.set(0, 1.5, 9); dl.position.set(3, 8, 5);
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x333333, 0.8), dl);
+      for (const k in RX.models.data) {
+        const D = RX.models.data[k]; if (!D.variants) continue;
+        D.variants.forEach((v, i) => { const R = RX.models.build(k, i, true); if (R) { R.root.traverse(o => { o.frustumCulled = false; }); sc.add(R.root); } });
+      }
+      const rt = new THREE.WebGLRenderTarget(4, 4);
+      renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(null); rt.dispose();
+    } catch (e) { console.warn('[preload] aquecimento', e); }
+    step('placa de vídeo', 1, 'ok');
+  }
+
+  RX.finishPreload = async function () {
+    await textures;
+    await models().catch(e => { console.warn('[preload] modelos', e); step('inimigos e animações', 1, 'fallback', 'erro'); });
+    await audio().catch(e => { console.warn('[preload] áudio', e); step('áudio', 1, 'fallback', 'erro'); });
+    await upload().catch(e => { console.warn('[preload] gpu', e); step('placa de vídeo', 1, 'fallback', 'erro'); });
+  };
+
+  // ---------- início da missão: inimigos nos pontos iniciais e shaders compilados atrás da abertura ----------
+  function warmMission() {
+    if (!has() || !scene || !camera || !RX.models) return;
+    const group = new THREE.Group(), placed = [];
+    try {
+      prebuild();
+      for (const k in FIRST) (RX.models.ready[k] || []).forEach((R, i) => {
+        const p = FIRST[k][i % FIRST[k].length];
+        const W = RX.wc, h = W && W.height ? W.height(p[0], p[1], null) : null;
+        R.root.position.set(p[0], h === null ? (W && W.terrainY ? W.terrainY(p[0], p[1]) : 7) : h, p[1]);
+        group.add(R.root); placed.push(R);
+      });
+      if (RX.prop) ['plasma_pistol', 'plasma_rifle', 'needler', 'energy_sword'].forEach((w, i) => { const g = RX.prop(w, 0.6); g.position.set(45 + i, 8, -163); group.add(g); });
+      group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+      scene.add(group);
+      if (renderer.compile) renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+    } catch (e) { console.warn('[preload] missão', e); }
+    group.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
+    scene.remove(group);
+    placed.forEach(R => { group.remove(R.root); R.root.position.set(0, 0, 0); });
+  }
+  RX.warmMission = warmMission;
+  const oInit = initGameWorld;
+  initGameWorld = function () {
+    if (RX.models && RX.models.ready) for (const k in RX.models.ready) delete RX.models.ready[k];
+    const r = oInit.apply(this, arguments);
+    if (window._chapter !== 2) warmMission();
+    return r;
+  };
+})();
+</script>
+<script>
+/* ===== reach:menu — as três telas em imagem como base, áreas clicáveis proporcionais e Configurações ===== */
+(function () {
+  'use strict';
+  const RX = window.RX; const menu = document.getElementById('main-menu'); if (!RX || !menu) return;
+
+  // manifest: onde procurar cada tela e onde ficam as áreas (em % da imagem: x, y, largura, altura)
+  const M = RX.menuManifest = {
+    dirs: ['./menu/', './hud/', './'],
+    exts: ['png', 'jpg'],
+    screens: {
+      title: {
+        files: ['menu_reach'], aspect: 1920 / 1080, baked: 'start',
+        items: [
+          { id: 'start', label: 'START SOLO CAMPAIGN', hit: [5, 72.5, 31, 7.6], bar: [8.4, 75.9, 22.4, 3.8] },
+          { id: 'menu', label: 'MAIN MENU', hit: [5, 80.1, 31, 8.6], bar: [8.4, 80.2, 22.4, 3.8] }
+        ],
+        extra: [{ id: 'menu', hit: [8, 90.5, 11, 7] }]
+      },
+      main: {
+        files: ['menu_main', 'main_menu'], aspect: 1079 / 604, baked: 'campaign',
+        items: [['campaign', 'CAMPAIGN', 55.13], ['matchmaking', 'MATCHMAKING', 59.44], ['firefight', 'FIREFIGHT', 63.41], ['custom', 'CUSTOM GAME', 67.55], ['forge', 'FORGE', 71.52], ['theater', 'THEATER', 75.5]]
+          .map(a => ({ id: a[0], label: a[1], hit: [11.8, a[2] - 2.06, 32.7, 4.12], bar: [11.8, a[2] - 2.06, 32.7, 4.12] })),
+        extra: [{ id: 'pick', hit: [11.6, 90.4, 7.4, 6.6] }, { id: 'back', hit: [19.4, 90.4, 6.6, 6.6] }, { id: 'network', hit: [26.2, 90.4, 12, 6.6] }, { id: 'settings', hit: [38.8, 90.4, 6.6, 6.6] }, { id: 'party', hit: [63.8, 7.6, 25.2, 12.8] }],
+        desc: [11.6, 79, 34.5, 7.4]
+      },
+      campaign: {
+        files: ['menu_campaign', 'campaign_menu', 'campaign'], aspect: 1079 / 604, baked: 'go',
+        items: [['mission', 'MISSION', 59.27], ['skulls', 'SKULLS', 63.58], ['difficulty', 'DIFFICULTY', 67.88], ['scoring', 'SCORING', 72.19], ['go', 'RESUME SOLO CAMPAIGN', 76.85]]
+          .map(a => { const h = a[0] === 'go' ? 4.9 : 4.3; return { id: a[0], label: a[1], hit: [10.9, a[2] - h / 2, 33.4, h], bar: [10.9, a[2] - h / 2, 33.4, h] }; }),
+        extra: [{ id: 'pick', hit: [11.2, 90.6, 7, 6.6] }, { id: 'back', hit: [19, 90.6, 6.6, 6.6] }, { id: 'network', hit: [25.8, 90.6, 12, 6.6] }, { id: 'settings', hit: [38.6, 90.6, 6.6, 6.6] }, { id: 'party', hit: [67, 7.4, 26, 13.6] }, { id: 'preview', hit: [7.8, 5.6, 39.4, 25.8] }],
+        desc: [10.9, 80.4, 36, 4.8]
+      }
+    }
+  };
+  const DESC = {
+    campaign: 'Take your party directly to Campaign to fight the Covenant and defend Reach.',
+    matchmaking: 'Matchmaking não faz parte deste fangame.', firefight: 'Firefight não faz parte deste fangame.',
+    custom: 'Partidas personalizadas não fazem parte deste fangame.', forge: 'Forge não faz parte deste fangame.', theater: 'Theater não faz parte deste fangame.',
+    mission: 'Toque para trocar de missão.', skulls: 'Caveira Mythic: inimigos com 50% a mais de vida e escudo.', difficulty: 'Muda o dano que você recebe.', scoring: 'Mostra a pontuação por abates durante a missão.', go: 'Start the selected mission.'
+  };
+  const MISSIONS = [{ ch: 1, name: 'WINTER CONTINGENCY' }, { ch: 2, name: 'BASE SENTINELA' }];
+  const DIFF = [{ name: 'EASY', dmg: 0.6, pts: 0.5 }, { name: 'NORMAL', dmg: 1, pts: 1 }, { name: 'HEROIC', dmg: 1.45, pts: 1.5 }, { name: 'LEGENDARY', dmg: 2.1, pts: 2 }];
+  const opt = RX.options = { mission: 0, difficulty: 1, skull: false, scoring: false };
+  try { Object.assign(opt, JSON.parse(localStorage.getItem('rx_menu') || '{}')); } catch (e) {}
+  if (!DIFF[opt.difficulty]) opt.difficulty = 1; if (!MISSIONS[opt.mission]) opt.mission = 0;
+  const save = () => { try { localStorage.setItem('rx_menu', JSON.stringify(opt)); } catch (e) {} };
+
+  const css = document.createElement('style');
+  css.textContent = `
+  #main-menu{position:fixed;inset:0;z-index:150;overflow:hidden;background:#05080d;font-family:'Roboto Condensed','Arial Narrow',Rajdhani,sans-serif;user-select:none;-webkit-user-select:none}
+  #main-menu>:not(.rxm){display:none!important}
+  .rxm-bg{position:absolute;inset:-24px;background:center/cover no-repeat;filter:blur(14px) brightness(.42)}
+  .rxm-stage{position:absolute;container-type:size}
+  .rxm-stage img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+  .rxm-stage.noimg{background:linear-gradient(120deg,#0b1522,#2a2530 55%,#5a3d28)}
+  .rxm-zone{position:absolute;margin:0;padding:0;border:0;background:transparent;color:transparent;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .rxm-hl,.rxm-dim,.rxm-txt{position:absolute;pointer-events:none}
+  .rxm-hl{background:linear-gradient(90deg,rgba(235,238,240,.42),rgba(235,238,240,.16));border-left:.45cqh solid #fff;box-shadow:0 0 1.6cqh rgba(255,255,255,.18);transition:top .09s}
+  .rxm-dim{background:rgba(22,17,15,.42)}
+  .rxm-txt{display:flex;align-items:center;color:#f4f6f7;font-weight:700;font-size:2.9cqh;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+  .rxm-val{justify-content:flex-end;padding-right:.5cqw;background:linear-gradient(90deg,rgba(38,30,26,0),rgba(38,30,26,.97) 22%,rgba(38,30,26,.97))}
+  .rxm-val.sel{background:linear-gradient(90deg,rgba(128,122,118,0),rgba(128,122,118,.98) 22%,rgba(128,122,118,.98))}
+  .rxm-desc{display:block;white-space:normal;line-height:1.18;font-weight:600;background:rgb(24,18,16);padding:.3cqh 1cqw;box-shadow:0 0 1.4cqh .6cqh rgb(24,18,16)}
+  .rxm-gear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid rgba(220,235,255,.4);background:rgba(6,12,20,.55);color:#e6f2ff;font-size:17px;line-height:1;cursor:pointer}
+  .rxm-toast{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:6;padding:5px 14px;border-radius:4px;background:rgba(6,12,20,.9);border:1px solid rgba(160,200,255,.4);color:#e6f2ff;font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  .rxm-toast.on{opacity:1}
+  #rx-cfg{position:fixed;inset:0;z-index:160;display:none;align-items:center;justify-content:center;background:rgba(2,6,12,.66);font-family:Rajdhani,'Arial Narrow',sans-serif;color:#e6f2ff}
+  #rx-cfg.on{display:flex}
+  #rx-cfg .box{width:min(360px,92vw);max-height:94vh;overflow-y:auto;background:rgba(10,22,38,.97);border:1px solid rgba(125,211,252,.45);border-radius:8px;padding:12px 16px}
+  #rx-cfg h3{margin:0 0 8px;font-size:15px;letter-spacing:.24em}
+  #rx-cfg .lab{font-size:11px;letter-spacing:.18em;color:#9fc4e8;margin:8px 0 4px}
+  #rx-cfg .row{display:flex;gap:6px}
+  #rx-cfg button{flex:1;padding:7px 4px;border-radius:5px;border:1px solid rgba(125,211,252,.35);background:rgba(20,44,72,.6);color:#dbeafe;font:700 12px Rajdhani,'Arial Narrow',sans-serif;letter-spacing:.08em;touch-action:manipulation}
+  #rx-cfg button.on{background:#1d6fa8;border-color:#bae6fd;color:#fff}
+  #rx-cfg input[type=range]{width:100%;accent-color:#38bdf8}
+  #rx-rain,#audio-toggle,#hud-gfx{display:none!important}
+  #hud-cfg{position:fixed;left:calc(var(--sal,0px) + 76px);top:var(--sat,6px);z-index:26;height:24px;min-width:68px;padding:0 8px;border-radius:5px;border:1px solid rgba(140,205,255,.35);background:rgba(10,36,66,.5);color:rgba(214,238,255,.9);font:600 10px Rajdhani,sans-serif;letter-spacing:.1em;touch-action:manipulation}
+  #rx-score{position:fixed;left:50%;top:calc(var(--sat,6px) + 44px);transform:translateX(-50%);z-index:20;display:none;font:700 12px Orbitron,monospace;color:#ffe9b0;text-shadow:0 0 4px #000;pointer-events:none}`;
+  document.head.appendChild(css);
+
+  const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+  const place = (e, r) => { e.style.left = r[0] + '%'; e.style.top = r[1] + '%'; e.style.width = r[2] + '%'; e.style.height = r[3] + '%'; return e; };
+
+  // ---------- telas ----------
+  const bg = el('div', 'rxm rxm-bg', menu), stage = el('div', 'rxm rxm-stage', menu), gear = el('button', 'rxm rxm-gear', menu, '⚙'), toast = el('div', 'rxm rxm-toast', menu);
+  gear.type = 'button'; gear.setAttribute('aria-label', 'Configurações'); gear.addEventListener('click', () => openCfg());
+  const images = {}; // tela → <img> carregada (ou null)
+  function find(name) { // tenta cada pasta e formato até um arquivo existir
+    const tries = [];
+    M.screens[name].files.forEach(f => M.dirs.forEach(d => M.exts.forEach(x => tries.push(d + f + '.' + x))));
+    return new Promise(res => {
+      let i = 0;
+      const next = () => {
+        if (i >= tries.length) return res(null);
+        const url = tries[i++], im = new Image();
+        im.onload = () => res({ url, w: im.naturalWidth || im.width, h: im.naturalHeight || im.height });
+        im.onerror = next; im.src = url;
+      };
+      next();
+    });
+  }
+  let screen = 'title', sel = 0, rows = [];
+  const S = () => M.screens[screen];
+  function fit() {
+    const cw = menu.clientWidth || window.innerWidth, ch = menu.clientHeight || window.innerHeight;
+    const im = images[screen], a = im && im.h ? im.w / im.h : S().aspect;
+    let w, h, left, top;
+    if (cw / ch < 1.2) { w = cw * 1.9; h = w / a; left = 0; top = Math.max(0, (ch - h) / 2); } // retrato: amplia a coluna do menu
+    else { h = Math.min(ch, cw / a); w = h * a; left = (cw - w) / 2; top = (ch - h) / 2; }
+    Object.assign(stage.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+  }
+  function show(name) {
+    screen = name; const sc = S(), im = images[name];
+    clearTimeout(toastT); toast.classList.remove('on');
+    stage.innerHTML = '';
+    stage.classList.toggle('noimg', !im);
+    bg.style.backgroundImage = im ? 'url("' + im.url + '")' : 'none';
+    if (im) { const i = el('img', '', stage); i.src = im.url; i.alt = ''; i.draggable = false; }
+    rows = sc.items.map((it, i) => {
+      const row = { it, dim: null };
+      if (it.id === sc.baked && im) row.dim = place(el('div', 'rxm-dim', stage), it.bar);
+      return row;
+    });
+    stage.hl = el('div', 'rxm-hl', stage);
+    rows.forEach((row, i) => {
+      const it = row.it;
+      if (!im) { row.name = place(el('div', 'rxm-txt', stage, it.label), [it.bar[0] + 0.8, it.bar[1], it.bar[2] - 1, it.bar[3]]); }
+      if (name === 'campaign') row.val = place(el('div', 'rxm-txt rxm-val', stage), it.id === 'go' ? it.bar : [27.4, it.bar[1] + 0.2, 16.8, it.bar[3] - 0.4]);
+    });
+    stage.desc = sc.desc ? place(el('div', 'rxm-txt rxm-desc', stage), sc.desc) : null;
+    stage.tag = name === 'campaign' ? place(el('div', 'rxm-txt', stage), [8.6, 26.2, 38, 4.6]) : null;
+    sc.items.forEach((it, i) => {
+      const z = place(el('button', 'rxm-zone', stage, it.label), it.hit); z.type = 'button'; z.dataset.id = it.id;
+      z.addEventListener('click', () => { if (locked()) return; sel = i; paint(); act(it.id); });
+      z.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { sel = i; paint(); } });
+    });
+    (sc.extra || []).forEach(x => { const z = place(el('button', 'rxm-zone', stage, x.id), x.hit); z.type = 'button'; z.dataset.id = x.id; z.addEventListener('click', () => { if (!locked()) extra(x.id); }); });
+    sel = Math.max(0, sc.items.findIndex(it => it.id === sc.baked));
+    fit(); paint();
+  }
+  const value = id => id === 'mission' ? MISSIONS[opt.mission].name : id === 'skulls' ? (opt.skull ? 'SKULL ON' : 'OFF') : id === 'difficulty' ? DIFF[opt.difficulty].name : id === 'scoring' ? (opt.scoring ? 'ON' : 'OFF') : (RX.paused ? 'RESUME SOLO CAMPAIGN' : 'START SOLO CAMPAIGN');
+  // o que já está desenhado na imagem não precisa de cobertura
+  const PRINTED = { mission: 'WINTER CONTINGENCY', skulls: 'SKULL ON', difficulty: 'EASY', scoring: 'OFF', go: 'RESUME SOLO CAMPAIGN' };
+  function paint() {
+    const sc = S(), cur = sc.items[sel]; if (!cur) return;
+    place(stage.hl, cur.bar);
+    stage.hl.style.opacity = images[screen] && cur.id === sc.baked ? '0' : '1';
+    rows.forEach((r, i) => {
+      if (r.dim) r.dim.style.display = i === sel ? 'none' : '';
+      if (!r.val) return;
+      const v = value(r.it.id), same = images[screen] && v === PRINTED[r.it.id];
+      r.val.textContent = v; r.val.style.display = same ? 'none' : '';
+      r.val.classList.toggle('sel', i === sel);
+      if (r.it.id === 'go') { r.val.style.justifyContent = 'flex-start'; r.val.style.paddingLeft = '.6cqw'; r.val.style.background = same ? 'none' : i === sel ? 'rgb(128,122,118)' : 'rgb(38,30,26)'; if (r.name) r.name.style.display = 'none'; }
+    });
+    if (stage.desc) { const printed = images[screen] && (cur.id === sc.baked); stage.desc.textContent = DESC[cur.id] || ''; stage.desc.style.display = printed ? 'none' : ''; }
+    if (stage.tag) { const other = opt.mission !== 0; stage.tag.textContent = other ? 'CAPÍTULO 2 · BASE SENTINELA' : ''; stage.tag.style.background = other ? 'rgba(8,12,18,.85)' : 'none'; }
+  }
+
+  let toastT = 0;
+  function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 1800); }
+  const blip = () => { try { playSound('reload'); } catch (e) {} };
+  const locked = () => RX.preloading || (starting && performance.now() - starting < 900);
+  let starting = 0;
+  function start() {
+    if (locked()) return;
+    if (RX.paused) return resume();
+    starting = performance.now();
+    window._chapter = MISSIONS[opt.mission].ch;
+    startCampaign();
+  }
+  function act(id) {
+    if (screen === 'title') { if (id === 'start') { if (RX.paused) show('campaign'); else start(); } else show('main'); return blip(); }
+    if (screen === 'main') { if (id === 'campaign') show('campaign'); else say(DESC[id]); return blip(); }
+    if (id === 'go') return start();
+    if (id === 'mission') { opt.mission = (opt.mission + 1) % MISSIONS.length; if (RX.paused) { RX.paused = false; say('Trocar de missão encerra a partida pausada'); } }
+    else if (id === 'skulls') opt.skull = !opt.skull;
+    else if (id === 'difficulty') opt.difficulty = (opt.difficulty + 1) % DIFF.length;
+    else if (id === 'scoring') opt.scoring = !opt.scoring;
+    save(); paint(); blip();
+  }
+  function extra(id) {
+    if (id === 'menu') { show('main'); blip(); }
+    else if (id === 'back') back();
+    else if (id === 'pick') pick();
+    else if (id === 'settings') openCfg();
+    else if (id === 'network') say('Partida local: sem rede neste fangame');
+    else if (id === 'party') say('Grupo local · 1 jogador');
+    else if (id === 'preview') say(MISSIONS[opt.mission].name);
+  }
+  function move(d) { if (cfg.classList.contains('on') || locked()) return; const n = S().items.length; sel = (sel + d + n) % n; paint(); }
+  function pick() { if (locked()) return; if (cfg.classList.contains('on')) return closeCfg(); act(S().items[sel].id); }
+  function back() { if (cfg.classList.contains('on')) return closeCfg(); if (screen === 'campaign') show('main'); else if (screen === 'main') show('title'); }
+  window.menuMove = move; window.menuPick = pick; window.menuBack = back;
+  const visible = () => menu.style.display !== 'none' && !gameActive;
+
+  // ---------- configurações (menu e partida) ----------
+  const cfg = el('div', '', document.body); cfg.id = 'rx-cfg';
+  const box = el('div', 'box', cfg);
+  const groups = [];
+  function group(label, options, get, set) {
+    el('div', 'lab', box, label); const row = el('div', 'row', box);
+    const list = options.map(o => { const b = el('button', '', row, o[1]); b.type = 'button'; b.addEventListener('click', () => { set(o[0]); refresh(); }); return [b, o[0]]; });
+    groups.push(() => list.forEach(x => x[0].classList.toggle('on', x[1] === get())));
+  }
+  el('h3', '', box, 'CONFIGURAÇÕES');
+  group('GRÁFICOS', [['BAIXO', 'BAIXO'], ['MEDIO', 'MÉDIO'], ['ALTO', 'ALTO']], () => gfxName, v => applyGfx(v, true));
+  group('CHUVA', [['auto', 'AUTO'], ['light', 'LEVE'], ['heavy', 'FORTE'], ['off', 'DESL.']], () => RX.weather ? RX.weather.mode : 'auto',
+    v => { if (RX.weather) RX.weather.mode = v; try { localStorage.setItem('rx_rain', v); } catch (e) {} });
+  group('ÁUDIO', [[false, 'LIGADO'], [true, 'MUDO']], () => !!audioMuted, v => { if (RX.audio && RX.audio.setMuted) RX.audio.setMuted(v); else audioMuted = v; });
+  el('div', 'lab', box, 'VOLUME');
+  const vol = el('input', '', box); vol.type = 'range'; vol.min = '0'; vol.max = '100'; vol.setAttribute('aria-label', 'Volume');
+  vol.addEventListener('input', () => { if (RX.audio && RX.audio.setVolume) RX.audio.setVolume(+vol.value / 100); });
+  vol.addEventListener('change', () => { try { playSound('reload'); } catch (e) {} });
+  const gameRow = el('div', 'row', box); gameRow.style.marginTop = '12px';
+  const bMenu = el('button', '', gameRow, 'MENU PRINCIPAL'); bMenu.type = 'button'; bMenu.addEventListener('click', toMenu);
+  const bClose = el('button', 'on', gameRow, 'FECHAR'); bClose.type = 'button'; bClose.addEventListener('click', closeCfg);
+  cfg.addEventListener('pointerdown', e => { if (e.stopPropagation) e.stopPropagation(); });
+  ['touchstart', 'touchmove', 'touchend', 'mousedown'].forEach(n => cfg.addEventListener(n, e => e.stopPropagation(), { passive: true }));
+  function refresh() { groups.forEach(f => f()); vol.value = String(Math.round(((RX.audio && RX.audio.volume) !== undefined ? RX.audio.volume : 0.85) * 100)); }
+  let inGame = false;
+  function releaseInput() {
+    if (typeof input === 'undefined') return;
+    input.firing = false; if (input.keys) for (const k in input.keys) input.keys[k] = false;
+    input.moveX = input.moveY = 0;
+  }
+  function openCfg() {
+    if (RX.preloading) return;
+    inGame = gameActive;
+    if (inGame) { gameActive = false; releaseInput(); if (RX.sfx) RX.sfx.stopAll(); }
+    bMenu.style.display = inGame ? '' : 'none'; bClose.textContent = inGame ? 'CONTINUAR' : 'FECHAR';
+    refresh(); cfg.classList.add('on');
+  }
+  function closeCfg() {
+    cfg.classList.remove('on');
+    if (inGame) { inGame = false; gameActive = true; animate(); }
+  }
+  function toMenu() { // pausa: a partida fica como está e pode ser retomada
+    cfg.classList.remove('on'); inGame = false; RX.paused = true; starting = 0;
+    gameActive = false; releaseInput(); if (RX.sfx) RX.sfx.stopAll();
+    document.getElementById('game-container').style.display = 'none';
+    hudBits(false);
+    menu.style.display = 'block'; menu.style.opacity = '1';
+    show('campaign');
+  }
+  function resume() {
+    RX.paused = false;
+    menu.style.display = 'none';
+    document.getElementById('game-container').style.display = 'block';
+    hudBits(true); gameActive = true; animate();
+  }
+  const hidden = [];
+  function hudBits(on) { // camadas presas ao <body> (chuva no visor etc.) não podem ficar por cima do menu
+    ['rx-visor', 'rx-lens', 'al-fx'].forEach(id => { const e = document.getElementById(id); if (e && e.style) e.style.display = on ? '' : 'none'; });
+    score.style.display = on && opt.scoring ? 'block' : 'none';
+  }
+
+  // ---------- botão discreto durante a partida ----------
+  const gc = document.getElementById('game-container');
+  const hudCfg = el('button', '', gc, '⚙ AJUSTES'); hudCfg.id = 'hud-cfg'; hudCfg.type = 'button';
+  hudCfg.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (gameActive) openCfg(); });
+  hudCfg.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' || e.code === 'Backspace') { if (cfg.classList.contains('on')) closeCfg(); else if (visible()) back(); else if (gameActive && e.code === 'Escape') openCfg(); return; }
+    if (!visible() || cfg.classList.contains('on')) return;
+    if (e.code === 'ArrowUp') move(-1); else if (e.code === 'ArrowDown') move(1); else if (e.code === 'Enter') { e.preventDefault(); pick(); }
+  });
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 250));
+
+  // ---------- dificuldade, caveira e pontuação ----------
+  const score = el('div', '', document.body); score.id = 'rx-score';
+  let points = 0;
+  const POINTS = { grunt: 10, suicide_grunt: 20, jackal: 25, elite: 50, sword_elite: 75, red_elite: 100, zealot: 150, general: 200 };
+  const drawScore = () => { score.textContent = 'PONTOS ' + points; };
+  const oDmgP = damagePlayer;
+  damagePlayer = function (amount, cause) { return oDmgP.call(this, amount * DIFF[opt.difficulty].dmg, cause); };
+  const oSpawn = spawnCovenantEnemy;
+  spawnCovenantEnemy = function () {
+    const n = enemies.length, r = oSpawn.apply(this, arguments);
+    if (opt.skull && enemies.length > n) { const en = enemies[enemies.length - 1]; en.hp *= 1.5; if (en.shield) en.shield *= 1.5; if (en.maxHp) en.maxHp *= 1.5; if (en.maxShield) en.maxShield *= 1.5; }
+    return r;
+  };
+  const oDmgE = damageEnemy;
+  damageEnemy = function (en, amount, isPlasma, fromPlayer) {
+    const alive = enemies.indexOf(en) >= 0, r = oDmgE.apply(this, arguments);
+    if (alive && opt.scoring && fromPlayer !== false && enemies.indexOf(en) < 0) { points += Math.round((POINTS[en.type] || 20) * DIFF[opt.difficulty].pts * (opt.skull ? 1.25 : 1)); drawScore(); }
+    return r;
+  };
+  const oInit = initGameWorld;
+  initGameWorld = function () {
+    RX.paused = false; points = 0; drawScore(); score.style.display = opt.scoring ? 'block' : 'none';
+    return oInit.apply(this, arguments);
+  };
+  const oBack = returnToMenu;
+  returnToMenu = function () {
+    RX.paused = false; inGame = false; cfg.classList.remove('on'); hudBits(false);
+    const r = oBack.apply(this, arguments); show('title'); return r;
+  };
+
+  show('title');
+  Promise.all(Object.keys(M.screens).map(n => find(n).then(im => { images[n] = im; if (n === screen) show(screen); }))).then(() => {
+    const miss = Object.keys(M.screens).filter(n => !images[n]);
+    if (miss.length) console.warn('[menu] imagem ausente: ' + miss.map(n => M.screens[n].files[0]).join(', '));
+    RX.menuImages = images;
+  });
+  RX.menu = { show, act, extra, move, pick, back, openCfg, closeCfg, toMenu, get screen() { return screen; }, get sel() { return sel; } };
 })();
 </script>
 </body>
